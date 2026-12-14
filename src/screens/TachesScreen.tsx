@@ -36,7 +36,8 @@ function formatTaskDueDate(raw: string): string {
 export function TachesScreen({ navigate }: RouteScreenProps) {
   const { data, addTask, updateTask, toggleTaskCompleted, deleteTask } =
     useFarhatiStore();
-  const { triggerTaskReminderIfEligible } = useGentleReminder();
+  const { triggerTaskReminderIfEligible, clearTaskReminder } =
+    useGentleReminder();
 
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -48,12 +49,14 @@ export function TachesScreen({ navigate }: RouteScreenProps) {
   const [newDueDate, setNewDueDate] = useState("");
   const [addError, setAddError] = useState("");
 
-  // Edit/Delete modal state
+  // Edit modal state
   const [editingTask, setEditingTask] = useState<StoreTaskItem | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDueDate, setEditDueDate] = useState("");
   const [editError, setEditError] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // Shared delete confirmation modal state
+  const [deletingTask, setDeletingTask] = useState<StoreTaskItem | null>(null);
 
   // Quick calendar date modal state
   const [dateEditingTask, setDateEditingTask] = useState<StoreTaskItem | null>(
@@ -113,7 +116,6 @@ export function TachesScreen({ navigate }: RouteScreenProps) {
     setEditTitle(task.title);
     setEditDueDate(task.dueDate || "");
     setEditError("");
-    setConfirmDelete(false);
   };
 
   const handleSaveEditedTask = (e: React.FormEvent) => {
@@ -139,10 +141,17 @@ export function TachesScreen({ navigate }: RouteScreenProps) {
   };
 
   const handleConfirmDeleteTask = () => {
-    if (!editingTask) return;
-    deleteTask(editingTask.id);
-    setEditingTask(null);
-    setConfirmDelete(false);
+    if (!deletingTask) return;
+    const target = deletingTask;
+    deleteTask(target.id);
+    clearTaskReminder(target.title);
+    setDeletingTask(null);
+    if (editingTask?.id === target.id) {
+      setEditingTask(null);
+    }
+    if (dateEditingTask?.id === target.id) {
+      setDateEditingTask(null);
+    }
   };
 
   const openDatePickerSheet = (task: StoreTaskItem) => {
@@ -336,19 +345,30 @@ export function TachesScreen({ navigate }: RouteScreenProps) {
                       )}
                     </button>
 
-                    {/* Calendar icon button to set/update due date */}
-                    <button
-                      type="button"
-                      onClick={() => openDatePickerSheet(task)}
-                      aria-label={`Modifier la date limite de "${task.title}"`}
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
-                        formattedDate
-                          ? "text-[var(--farhati-forest)] bg-[var(--farhati-sage-soft)]/50 hover:bg-[var(--farhati-sage-soft)]"
-                          : "text-[var(--farhati-ink-muted)] hover:bg-[var(--farhati-blush-soft)]"
-                      }`}
-                    >
-                      <Calendar className="w-[17px] h-[17px]" strokeWidth={1.8} />
-                    </button>
+                    {/* Action icons: Calendar + Trash */}
+                    <div className="flex items-center gap-0.5 shrink-0 -mr-1">
+                      <button
+                        type="button"
+                        onClick={() => openDatePickerSheet(task)}
+                        aria-label={`Modifier la date limite de "${task.title}"`}
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                          formattedDate
+                            ? "text-[var(--farhati-forest)] bg-[var(--farhati-sage-soft)]/50 hover:bg-[var(--farhati-sage-soft)]"
+                            : "text-[var(--farhati-ink-muted)] hover:bg-[var(--farhati-blush-soft)]"
+                        }`}
+                      >
+                        <Calendar className="w-[17px] h-[17px]" strokeWidth={1.8} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setDeletingTask(task)}
+                        aria-label={`Supprimer "${task.title}"`}
+                        className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[var(--farhati-error)] hover:bg-[var(--farhati-error)]/10 active:scale-95 transition-all shrink-0 cursor-pointer"
+                      >
+                        <Trash2 className="w-[17px] h-[17px]" strokeWidth={1.85} />
+                      </button>
+                    </div>
                   </li>
                 );
               })}
@@ -554,38 +574,14 @@ export function TachesScreen({ navigate }: RouteScreenProps) {
                 Enregistrer
               </button>
 
-              {!confirmDelete ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="h-10 w-full rounded-full border border-[var(--farhati-error)]/40 text-[var(--farhati-error)] text-[13.5px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[var(--farhati-error)]/10 transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>Supprimer la tâche</span>
-                </button>
-              ) : (
-                <div className="rounded-2xl bg-[var(--farhati-error)]/10 border border-[var(--farhati-error)]/40 p-3 flex flex-col gap-2">
-                  <p className="text-[12.5px] font-medium text-[var(--farhati-error)] text-center">
-                    Confirmer la suppression définitive de cette tâche ?
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(false)}
-                      className="h-9 rounded-full bg-white border border-[var(--farhati-card-border)] text-[13px] font-medium text-[var(--farhati-ink)] cursor-pointer"
-                    >
-                      Annuler
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleConfirmDeleteTask}
-                      className="h-9 rounded-full bg-[var(--farhati-error)] text-[var(--farhati-on-primary)] text-[13px] font-medium cursor-pointer"
-                    >
-                      Supprimer
-                    </button>
-                  </div>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => setDeletingTask(editingTask)}
+                className="h-10 w-full rounded-full border border-[var(--farhati-error)]/40 text-[var(--farhati-error)] text-[13.5px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[var(--farhati-error)]/10 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Supprimer la tâche</span>
+              </button>
             </form>
           </div>
         </div>
@@ -654,6 +650,45 @@ export function TachesScreen({ navigate }: RouteScreenProps) {
                 )}
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Dialog: Supprimer cette tâche ? */}
+      {deletingTask && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Supprimer cette tâche ?"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B352C]/40 backdrop-blur-[2px] p-5"
+          onClick={() => setDeletingTask(null)}
+        >
+          <div
+            className="w-full max-w-[320px] rounded-3xl bg-[#FFFDFB] border border-[var(--farhati-card-border)] p-5 shadow-xl text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="font-display text-[22px] font-bold text-[var(--farhati-ink)]">
+              Supprimer cette tâche ?
+            </h2>
+            <p className="mt-1.5 text-[14px] font-medium text-[var(--farhati-ink-muted)] break-words">
+              {deletingTask.title}
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDeletingTask(null)}
+                className="h-10 rounded-full border border-[var(--farhati-card-border)] bg-white text-[13.5px] font-medium text-[var(--farhati-ink)] hover:bg-[var(--farhati-blush-soft)] cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteTask}
+                className="h-10 rounded-full bg-[var(--farhati-error)] hover:opacity-90 text-[var(--farhati-on-primary)] text-[13.5px] font-medium cursor-pointer"
+              >
+                Supprimer
+              </button>
+            </div>
           </div>
         </div>
       )}

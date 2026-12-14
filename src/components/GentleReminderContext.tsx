@@ -1,3 +1,4 @@
+
 import React, {
   createContext,
   useCallback,
@@ -28,6 +29,7 @@ interface GentleReminderContextValue {
     dueDate: string;
     completed: boolean;
   }) => void;
+  clearTaskReminder: (title: string) => void;
   closeGentleReminder: () => void;
 }
 
@@ -108,6 +110,17 @@ export function GentleReminderProvider({
     [data.notifications.settings.enabled]
   );
 
+  const clearTaskReminder = useCallback((title: string) => {
+    const clean = title.trim() || title;
+    setActiveReminder((prev) => {
+      if (!prev || prev.isExample) return prev;
+      if (prev.message.includes(clean)) {
+        return null;
+      }
+      return prev;
+    });
+  }, []);
+
   const closeGentleReminder = useCallback(() => {
     setActiveReminder(null);
   }, []);
@@ -124,9 +137,15 @@ export function GentleReminderProvider({
     () => ({
       showGentleReminder,
       triggerTaskReminderIfEligible,
+      clearTaskReminder,
       closeGentleReminder,
     }),
-    [showGentleReminder, triggerTaskReminderIfEligible, closeGentleReminder]
+    [
+      showGentleReminder,
+      triggerTaskReminderIfEligible,
+      clearTaskReminder,
+      closeGentleReminder,
+    ]
   );
 
   return (

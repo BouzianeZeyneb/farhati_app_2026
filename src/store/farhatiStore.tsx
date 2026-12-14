@@ -814,6 +814,15 @@ export function FarhatiStoreProvider({
         setData((prev) => ({
           ...prev,
           taches: prev.taches.filter((task) => task.id !== id),
+          notifications: {
+            ...prev.notifications,
+            readIds: prev.notifications.readIds.filter(
+              (readId) =>
+                !readId.startsWith(`task-overdue-${id}-`) &&
+                !readId.startsWith(`task-today-${id}-`) &&
+                !readId.startsWith(`task-tomorrow-${id}-`)
+            ),
+          },
         })),
       addEvent: (event) =>
         setData((prev) => ({
