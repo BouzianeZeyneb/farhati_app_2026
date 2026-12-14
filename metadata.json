@@ -1,0 +1,6 @@
+{
+  "name": "FARHATI",
+  "description": "FARHATI — Plan · Organize · Celebrate. Assistant intelligent d'organisation de mariage, gestion du trousseau et du budget en DA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

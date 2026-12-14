@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FARHATI</string>
+    <string name="title_activity_main">FARHATI</string>
+    <string name="package_name">com.farhati.bridal</string>
+    <string name="custom_url_scheme">com.farhati.bridal</string>
+</resources>
