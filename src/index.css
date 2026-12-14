@@ -1,0 +1,186 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Bridal Luxury Palette */
+    --farhati-ivory: #FAF6EF;
+    --farhati-cream: #FFFDF9;
+    --farhati-cream-soft: #F7F1E7;
+    --farhati-beige: #EDE2D2;
+    --farhati-beige-border: #E2D5C1;
+    --farhati-forest: #334A34;
+    --farhati-forest-hover: #273B28;
+    --farhati-sage: #7A9175;
+    --farhati-sage-soft: #DCE4D8;
+    --farhati-blush: #E8CFCB;
+    --farhati-blush-soft: #F7ECEA;
+    --farhati-blush-bg: #FCF2F3;
+    --farhati-blush-mid: #F8DFE2;
+    --farhati-blush-deep: #F2C9CF;
+    --farhati-blush-card: rgba(255, 249, 249, 0.92);
+    --farhati-blush-border: #E8D9B8;
+    --farhati-card-border: #E8D9B8;
+    --farhati-champagne: #C9A35A;
+    --farhati-champagne-soft: #E9D9B5;
+    --farhati-ink: #2B3A30;
+    --farhati-ink-muted: #6B7A6F;
+    --farhati-on-primary: #FFFFFF;
+    --farhati-error: #B5546A;
+    --farhati-success: #6F8F72;
+
+    /* Aliases for backward compatibility */
+    --bg-ivory: var(--farhati-ivory);
+    --bg-cream: var(--farhati-beige);
+    --surface-card: var(--farhati-cream);
+    --surface-subtle: var(--farhati-cream-soft);
+    --forest: var(--farhati-forest);
+    --forest-hover: var(--farhati-forest-hover);
+    --sage: var(--farhati-sage);
+    --sage-soft: var(--farhati-sage-soft);
+    --gold: var(--farhati-champagne);
+    --gold-soft: var(--farhati-champagne-soft);
+    --ink-primary: var(--farhati-ink);
+    --ink-muted: var(--farhati-ink-muted);
+    --border-cream: var(--farhati-beige-border);
+
+    /* Radii & Shadows */
+    --farhati-radius-card: 1.5rem;
+    --farhati-radius-pill: 9999px;
+    --farhati-shadow-card: 0 10px 30px -14px rgba(51, 74, 52, 0.12);
+    --farhati-shadow-cta: 0 12px 24px -8px rgba(42, 62, 39, 0.42);
+  }
+
+  html {
+    background-color: var(--farhati-ivory);
+    color: var(--farhati-ink);
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html[dir="rtl"] {
+    font-family: "Cairo", "Plus Jakarta Sans", sans-serif;
+  }
+
+  body {
+    background-color: var(--farhati-ivory);
+    color: var(--farhati-ink);
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+.font-arabic-calligraphy {
+  font-family: "Aref Ruqaa", "Amiri", "Cairo", serif;
+}
+
+.font-arabic-sans {
+  font-family: "Cairo", sans-serif;
+}
+
+.farhati-hero-scrim {
+  background: radial-gradient(
+    ellipse 68% 54% at 50% 42%,
+    rgba(252, 246, 236, 0.84) 0%,
+    rgba(250, 243, 232, 0.52) 56%,
+    rgba(250, 243, 232, 0) 100%
+  );
+}
+
+html[dir="rtl"] .font-display {
+  font-family: "Cairo", "Cormorant Garamond", sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft silk-wave botanical background matching the visual reference */
+.farhati-silk-bg {
+  background:
+    radial-gradient(circle at 50% 24%, rgba(255, 252, 246, 0.92) 0%, transparent 52%),
+    radial-gradient(circle at 14% 16%, rgba(235, 217, 185, 0.34) 0%, transparent 46%),
+    radial-gradient(circle at 86% 84%, rgba(232, 207, 203, 0.22) 0%, transparent 48%),
+    linear-gradient(162deg, #FCF6EC 0%, var(--farhati-ivory) 50%, var(--farhati-beige) 100%);
+}
+
+.farhati-blush-bg {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255, 252, 252, 0.95) 0%, transparent 48%),
+    radial-gradient(circle at 16% 36%, rgba(242, 201, 207, 0.62) 0%, transparent 46%),
+    radial-gradient(circle at 84% 40%, rgba(242, 201, 207, 0.54) 0%, transparent 48%),
+    radial-gradient(circle at 50% 82%, rgba(248, 223, 226, 0.72) 0%, transparent 55%),
+    linear-gradient(180deg, #FFF9F9 0%, var(--farhati-blush-bg) 32%, var(--farhati-blush-mid) 68%, #F9E5E7 100%);
+}
+
+.farhati-blush-card {
+  background-color: var(--farhati-blush-card);
+  border: 1px solid var(--farhati-card-border);
+  border-radius: 1.25rem;
+  box-shadow: 0 8px 20px -10px rgba(130, 82, 88, 0.18);
+}
+
+.farhati-card {
+  background-color: var(--farhati-cream);
+  border: 1px solid var(--farhati-card-border);
+  border-radius: var(--farhati-radius-card);
+  box-shadow: var(--farhati-shadow-card);
+}
+
+.farhati-card-soft {
+  background-color: var(--farhati-cream-soft);
+  border: 1px solid var(--farhati-card-border);
+  border-radius: var(--farhati-radius-card);
+}
+
+.farhati-btn-primary {
+  background: linear-gradient(180deg, #435A42 0%, var(--farhati-forest) 55%, var(--farhati-forest-hover) 100%);
+  color: var(--farhati-on-primary);
+  border-radius: var(--farhati-radius-pill);
+  box-shadow: var(--farhati-shadow-cta);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.farhati-btn-primary:hover {
+  box-shadow: 0 14px 28px -8px rgba(42, 62, 39, 0.55);
+}
+
+.farhati-btn-primary:active {
+  transform: scale(0.98);
+}
+
+.farhati-btn-secondary {
+  background-color: var(--farhati-cream);
+  color: var(--farhati-forest);
+  border: 1px solid var(--farhati-beige-border);
+  border-radius: var(--farhati-radius-pill);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.farhati-btn-secondary:hover {
+  background-color: var(--farhati-cream-soft);
+  border-color: var(--farhati-champagne);
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(122, 145, 117, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(51, 74, 52, 0.55);
+}
