@@ -7,6 +7,7 @@ import {
   ChevronRight,
   FileText,
   LogOut,
+  Luggage,
   Sparkles,
   Store,
   User,
@@ -30,7 +31,9 @@ const PLUS_MENU_ITEMS: PlusMenuItem[] = [
   { label: "Budget", target: "budget", icon: Wallet },
   { label: "Planning", target: "planning", icon: CalendarDays },
   { label: "Marketplace", target: "marketplace", icon: Store },
+  { label: "Gestion des invités", target: "invites", icon: Users },
   { label: "Literie", target: "literie", icon: BedDouble },
+  { label: "Mes valises & cartons", target: "valises", icon: Luggage },
   { label: "Mon espace", target: "mon-espace", icon: Users },
   { label: "Mon profil", target: "profil", icon: User },
 ];

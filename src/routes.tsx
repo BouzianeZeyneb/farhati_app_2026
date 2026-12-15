@@ -17,6 +17,8 @@ import { ConfidentialiteScreen } from "./screens/ConfidentialiteScreen";
 import { ConnexionScreen } from "./screens/ConnexionScreen";
 import { FarhatiAIScreen } from "./screens/FarhatiAIScreen";
 import { InscriptionScreen } from "./screens/InscriptionScreen";
+import { InviteEditorScreen } from "./screens/InviteEditorScreen";
+import { InvitesScreen } from "./screens/InvitesScreen";
 import { MarketplaceScreen } from "./screens/MarketplaceScreen";
 import { MesInformationsScreen } from "./screens/MesInformationsScreen";
 import { NoteEditorScreen } from "./screens/NoteEditorScreen";
@@ -26,7 +28,11 @@ import { SplashScreen } from "./screens/OnboardingScreens";
 import { PlusScreen } from "./screens/PlusScreen";
 import { ProfilScreen } from "./screens/ProfilScreen";
 import { SmartPlanningScreen } from "./screens/SmartPlanningScreen";
+import { TablesScreen } from "./screens/TablesScreen";
 import { TachesScreen } from "./screens/TachesScreen";
+import { ValiseDetailsScreen } from "./screens/ValiseDetailsScreen";
+import { ValiseEditorScreen } from "./screens/ValiseEditorScreen";
+import { ValisesScreen } from "./screens/ValisesScreen";
 
 export type RouteId =
   | "splash"
@@ -50,9 +56,15 @@ export type RouteId =
   | "budget"
   | "budget-detail"
   | "planning"
+  | "invites"
+  | "invite-editeur"
+  | "tables"
   | "beaute-soins"
   | "style"
   | "literie"
+  | "valises"
+  | "valise-details"
+  | "valise-editeur"
   | "notes"
   | "note-editeur"
   | "mon-espace"
@@ -284,6 +296,35 @@ export const APP_ROUTES: RouteDefinition[] = [
     component: SmartPlanningScreen,
   },
   {
+    id: "invites",
+    title: "Gestion des invités",
+    description:
+      "Gérez la liste de vos invités, leurs confirmations et accompagnants.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "plus",
+    component: InvitesScreen,
+  },
+  {
+    id: "invite-editeur",
+    title: "Invité",
+    description: "Ajouter ou modifier un invité de votre mariage.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "plus",
+    component: InviteEditorScreen,
+  },
+  {
+    id: "tables",
+    title: "Gestion des tables",
+    description:
+      "Organisez vos tables et répartissez vos invités selon les places disponibles.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "plus",
+    component: TablesScreen,
+  },
+  {
     id: "beaute-soins",
     title: "Beauté & Soins",
     description: "Routine skincare et mise en beauté pour le mariage.",
@@ -309,6 +350,36 @@ export const APP_ROUTES: RouteDefinition[] = [
     showBottomNav: true,
     showHeader: true,
     navTab: "trousseau",
+  },
+  {
+    id: "valises",
+    title: "Mes valises & cartons",
+    description:
+      "Organisez vos valises, vos cartons, leurs articles et leurs statuts de préparation.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "plus",
+    component: ValisesScreen,
+  },
+  {
+    id: "valise-details",
+    title: "Détails du contenant",
+    description:
+      "Consultez et gérez le contenu, les quantités et le statut de votre contenant.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "plus",
+    component: ValiseDetailsScreen,
+  },
+  {
+    id: "valise-editeur",
+    title: "Ajouter une valise / un carton",
+    description:
+      "Ajoutez ou modifiez une valise ou un carton dans votre préparation.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "plus",
+    component: ValiseEditorScreen,
   },
   {
     id: "notes",

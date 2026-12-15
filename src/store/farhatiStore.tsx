@@ -5,6 +5,10 @@ import type {
   MarketplaceFavoriteRecord,
   MarketplacePlaceItem,
 } from "../types/marketplace";
+import {
+  normalizeBagItemCategory,
+  normalizeBagStatus,
+} from "../utils/valisesHelpers";
 
 export const FARHATI_STORE_KEY = "farhati_app_store_v1";
 
@@ -130,6 +134,76 @@ export interface StoreNoteItem {
   updatedAt: string;
 }
 
+export type GuestCategory =
+  | "famille"
+  | "amis"
+  | "collegues"
+  | "belle_famille";
+
+export type GuestStatus = "confirme" | "en_attente" | "refuse";
+
+export interface StoreGuestItem {
+  id: string;
+  lastName: string;
+  firstName: string;
+  phone: string;
+  category: GuestCategory;
+  status: GuestStatus;
+  companions: number;
+  tableId: string;
+  photo?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const FIXED_TABLE_CAPACITY = 8;
+
+export interface StoreGuestTable {
+  id: string;
+  name: string;
+  capacity: number;
+  createdAt: string;
+}
+
+export type BagContainerType = "valise" | "carton";
+
+export type BagContainerStatus = "en_preparation" | "prete" | "transportee";
+
+export type BagItemCategory =
+  | "robe"
+  | "pyjama"
+  | "foulard"
+  | "chaussures"
+  | "beaute"
+  | "parfums"
+  | "maquillage"
+  | "bijoux"
+  | "sacs_accessoires"
+  | "autre";
+
+export interface StoreBagArticle {
+  id: string;
+  name: string;
+  quantity: number;
+  category: BagItemCategory;
+  checked?: boolean;
+}
+
+export interface StoreBagContainer {
+  id: string;
+  type: BagContainerType;
+  codeNumber: string;
+  name: string;
+  status: BagContainerStatus;
+  location?: string;
+  notes?: string;
+  photo?: string;
+  qrCodeId: string;
+  articles: StoreBagArticle[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface StoreProfile {
   brideName: string;
   city: string;
@@ -178,6 +252,9 @@ export interface FarhatiStoreData {
   taches: StoreTaskItem[];
   evenements: StoreEventItem[];
   notes: StoreNoteItem[];
+  invites: StoreGuestItem[];
+  tables: StoreGuestTable[];
+  valises: StoreBagContainer[];
   favoriteInspirationIds: string[];
   profil: StoreProfile;
   notifications: StoreNotificationsState;
@@ -204,6 +281,14 @@ export interface FarhatiComputedStats {
   tasksPercent: number;
   eventsCount: number;
   notesCount: number;
+  guestsTotalCount: number;
+  guestsConfirmedCount: number;
+  guestsPendingCount: number;
+  guestsRefusedCount: number;
+  tablesCount: number;
+  valisesTotalCount: number;
+  valisesArticlesCount: number;
+  valisesToPrepareCount: number;
   favoriteInspirationsCount: number;
   overallPreparationPercent: number;
 }
@@ -270,6 +355,61 @@ export interface FarhatiStoreContextValue {
   addNote: (note: Omit<StoreNoteItem, "id" | "updatedAt">) => StoreNoteItem;
   updateNote: (id: string, patch: Partial<Omit<StoreNoteItem, "id">>) => void;
   deleteNote: (id: string) => void;
+  // Invités & Tables
+  activeGuestId: string | null;
+  setActiveGuestId: (id: string | null) => void;
+  getTableOccupiedSeats: (tableId: string, excludeGuestId?: string) => number;
+  addGuest: (
+    guest: Omit<StoreGuestItem, "id" | "createdAt" | "updatedAt">
+  ) => { ok: true; guest: StoreGuestItem } | { ok: false; error: string };
+  updateGuest: (
+    id: string,
+    patch: Partial<Omit<StoreGuestItem, "id" | "createdAt">>
+  ) => { ok: true } | { ok: false; error: string };
+  deleteGuest: (id: string) => void;
+  addTable: (input: {
+    name: string;
+    capacity?: number;
+  }) => { ok: true; table: StoreGuestTable } | { ok: false; error: string };
+  updateTable: (
+    id: string,
+    patch: Partial<Omit<StoreGuestTable, "id" | "createdAt" | "capacity">>
+  ) => { ok: true } | { ok: false; error: string };
+  deleteTable: (id: string) => void;
+  assignGuestToTable: (
+    guestId: string,
+    tableId: string
+  ) => { ok: true } | { ok: false; error: string };
+  // Mes valises & cartons
+  activeBagId: string | null;
+  setActiveBagId: (id: string | null) => void;
+  getNextBagCodeNumber: (type: BagContainerType) => string;
+  addBagContainer: (input: {
+    type: BagContainerType;
+    codeNumber: string;
+    name: string;
+    status: BagContainerStatus;
+    location?: string;
+    notes?: string;
+    photo?: string;
+  }) => { ok: true; container: StoreBagContainer } | { ok: false; error: string };
+  updateBagContainer: (
+    id: string,
+    patch: Partial<
+      Omit<StoreBagContainer, "id" | "createdAt" | "qrCodeId" | "articles">
+    >
+  ) => { ok: true } | { ok: false; error: string };
+  deleteBagContainer: (id: string) => void;
+  addBagArticle: (
+    bagId: string,
+    article: Omit<StoreBagArticle, "id">
+  ) => { ok: true; article: StoreBagArticle } | { ok: false; error: string };
+  updateBagArticle: (
+    bagId: string,
+    articleId: string,
+    patch: Partial<Omit<StoreBagArticle, "id">>
+  ) => void;
+  deleteBagArticle: (bagId: string, articleId: string) => void;
   // Profil
   updateProfile: (patch: Partial<StoreProfile>) => void;
   // Notifications
@@ -312,6 +452,9 @@ export const EMPTY_FARHATI_STORE: FarhatiStoreData = {
   taches: [],
   evenements: [],
   notes: [],
+  invites: [],
+  tables: [],
+  valises: [],
   favoriteInspirationIds: [],
   profil: {
     brideName: "",
@@ -371,6 +514,26 @@ function loadStoreFromStorage(): FarhatiStoreData {
       taches: Array.isArray(parsed.taches) ? parsed.taches : [],
       evenements: Array.isArray(parsed.evenements) ? parsed.evenements : [],
       notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+      invites: Array.isArray(parsed.invites) ? parsed.invites : [],
+      tables: Array.isArray(parsed.tables)
+        ? parsed.tables.map((t) => ({
+            ...t,
+            capacity: FIXED_TABLE_CAPACITY,
+          }))
+        : [],
+      valises: Array.isArray(parsed.valises)
+        ? parsed.valises.map((v) => ({
+            ...v,
+            status: normalizeBagStatus(v.status),
+            qrCodeId: v.qrCodeId || `FARHATI:BAG:${v.id}`,
+            articles: Array.isArray(v.articles)
+              ? v.articles.map((art) => ({
+                  ...art,
+                  category: normalizeBagItemCategory(art.category),
+                }))
+              : [],
+          }))
+        : [],
       favoriteInspirationIds: Array.isArray(parsed.favoriteInspirationIds)
         ? parsed.favoriteInspirationIds.filter(
             (id): id is string => typeof id === "string"
@@ -424,6 +587,8 @@ export function FarhatiStoreProvider({
 }) {
   const [data, setData] = useState<FarhatiStoreData>(loadStoreFromStorage);
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [activeGuestId, setActiveGuestId] = useState<string | null>(null);
+  const [activeBagId, setActiveBagId] = useState<string | null>(null);
   const [aiDraftRequest, setAIDraftRequest] = useState<AIDraftRequest | null>(
     null
   );
@@ -519,6 +684,27 @@ export function FarhatiStoreProvider({
       tasksPercent,
       eventsCount: data.evenements.length,
       notesCount: data.notes.length,
+      guestsTotalCount: data.invites.length,
+      guestsConfirmedCount: data.invites.filter((g) => g.status === "confirme")
+        .length,
+      guestsPendingCount: data.invites.filter((g) => g.status === "en_attente")
+        .length,
+      guestsRefusedCount: data.invites.filter((g) => g.status === "refuse")
+        .length,
+      tablesCount: data.tables.length,
+      valisesTotalCount: data.valises.length,
+      valisesArticlesCount: data.valises.reduce(
+        (sum, v) =>
+          sum +
+          v.articles.reduce(
+            (aSum, art) => aSum + Math.max(1, Math.floor(art.quantity || 1)),
+            0
+          ),
+        0
+      ),
+      valisesToPrepareCount: data.valises.filter(
+        (v) => normalizeBagStatus(v.status) === "en_preparation"
+      ).length,
       favoriteInspirationsCount: data.favoriteInspirationIds.length,
       overallPreparationPercent,
     };
@@ -875,6 +1061,442 @@ export function FarhatiStoreProvider({
           ...prev,
           notes: prev.notes.filter((n) => n.id !== id),
         })),
+      activeGuestId,
+      setActiveGuestId,
+      getTableOccupiedSeats: (tableId, excludeGuestId) => {
+        if (!tableId) return 0;
+        return data.invites.reduce((sum, g) => {
+          if (g.tableId !== tableId || g.id === excludeGuestId) return sum;
+          return sum + 1 + Math.max(0, Math.floor(g.companions || 0));
+        }, 0);
+      },
+      addGuest: (guestInput) => {
+        const lastName = guestInput.lastName.trim();
+        const firstName = guestInput.firstName.trim();
+        const phone = guestInput.phone.trim();
+        const companions = Math.max(0, Math.floor(guestInput.companions || 0));
+        const tableId = guestInput.tableId.trim();
+
+        if (!lastName || !firstName || !phone) {
+          return {
+            ok: false,
+            error: "Veuillez remplir les champs obligatoires (Nom, Prénom et Téléphone).",
+          };
+        }
+
+        if (tableId) {
+          const table = data.tables.find((t) => t.id === tableId);
+          if (!table) {
+            return { ok: false, error: "La table sélectionnée est introuvable." };
+          }
+          const occupied = data.invites.reduce(
+            (sum, g) =>
+              g.tableId === tableId
+                ? sum + 1 + Math.max(0, Math.floor(g.companions || 0))
+                : sum,
+            0
+          );
+          const needed = 1 + companions;
+          if (needed > FIXED_TABLE_CAPACITY) {
+            return {
+              ok: false,
+              error: `Un invité et ses accompagnants (${needed} personnes) dépassent la capacité maximale de ${FIXED_TABLE_CAPACITY} personnes par table.`,
+            };
+          }
+          if (occupied + needed > FIXED_TABLE_CAPACITY) {
+            const remaining = Math.max(0, FIXED_TABLE_CAPACITY - occupied);
+            return {
+              ok: false,
+              error:
+                remaining === 0
+                  ? `"${table.name}" est une table complète (${FIXED_TABLE_CAPACITY}/${FIXED_TABLE_CAPACITY}).`
+                  : `Capacité dépassée pour "${table.name}" : ${remaining} place${remaining > 1 ? "s" : ""} restante${remaining > 1 ? "s" : ""} sur ${FIXED_TABLE_CAPACITY} (${needed} requise${needed > 1 ? "s" : ""}).`,
+            };
+          }
+        }
+
+        const now = new Date().toISOString();
+        const created: StoreGuestItem = {
+          ...guestInput,
+          id: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          lastName,
+          firstName,
+          phone,
+          companions,
+          tableId,
+          createdAt: now,
+          updatedAt: now,
+        };
+        setData((prev) => ({
+          ...prev,
+          invites: [created, ...prev.invites],
+        }));
+        return { ok: true, guest: created };
+      },
+      updateGuest: (id, patch) => {
+        const existing = data.invites.find((g) => g.id === id);
+        if (!existing) {
+          return { ok: false, error: "Invité introuvable." };
+        }
+        const nextLastName =
+          patch.lastName !== undefined ? patch.lastName.trim() : existing.lastName;
+        const nextFirstName =
+          patch.firstName !== undefined
+            ? patch.firstName.trim()
+            : existing.firstName;
+        const nextPhone =
+          patch.phone !== undefined ? patch.phone.trim() : existing.phone;
+        const nextCompanions =
+          patch.companions !== undefined
+            ? Math.max(0, Math.floor(patch.companions || 0))
+            : existing.companions;
+        const nextTableId =
+          patch.tableId !== undefined ? patch.tableId.trim() : existing.tableId;
+
+        if (!nextLastName || !nextFirstName || !nextPhone) {
+          return {
+            ok: false,
+            error: "Veuillez remplir les champs obligatoires (Nom, Prénom et Téléphone).",
+          };
+        }
+
+        if (nextTableId) {
+          const table = data.tables.find((t) => t.id === nextTableId);
+          if (!table) {
+            return { ok: false, error: "La table sélectionnée est introuvable." };
+          }
+          const occupied = data.invites.reduce(
+            (sum, g) =>
+              g.tableId === nextTableId && g.id !== id
+                ? sum + 1 + Math.max(0, Math.floor(g.companions || 0))
+                : sum,
+            0
+          );
+          const needed = 1 + nextCompanions;
+          if (needed > FIXED_TABLE_CAPACITY) {
+            return {
+              ok: false,
+              error: `Un invité et ses accompagnants (${needed} personnes) dépassent la capacité maximale de ${FIXED_TABLE_CAPACITY} personnes par table.`,
+            };
+          }
+          if (occupied + needed > FIXED_TABLE_CAPACITY) {
+            const remaining = Math.max(0, FIXED_TABLE_CAPACITY - occupied);
+            return {
+              ok: false,
+              error:
+                remaining === 0
+                  ? `"${table.name}" est une table complète (${FIXED_TABLE_CAPACITY}/${FIXED_TABLE_CAPACITY}).`
+                  : `Capacité dépassée pour "${table.name}" : ${remaining} place${remaining > 1 ? "s" : ""} restante${remaining > 1 ? "s" : ""} sur ${FIXED_TABLE_CAPACITY} (${needed} requise${needed > 1 ? "s" : ""}).`,
+            };
+          }
+        }
+
+        const updatedGuest: StoreGuestItem = {
+          ...existing,
+          ...patch,
+          lastName: nextLastName,
+          firstName: nextFirstName,
+          phone: nextPhone,
+          companions: nextCompanions,
+          tableId: nextTableId,
+          updatedAt: new Date().toISOString(),
+        };
+        setData((prev) => ({
+          ...prev,
+          invites: prev.invites.map((g) => (g.id === id ? updatedGuest : g)),
+        }));
+        return { ok: true };
+      },
+      deleteGuest: (id) => {
+        setData((prev) => ({
+          ...prev,
+          invites: prev.invites.filter((g) => g.id !== id),
+        }));
+      },
+      addTable: (input) => {
+        const name = input.name.trim();
+        if (!name) {
+          return { ok: false, error: "Veuillez saisir un nom ou numéro de table." };
+        }
+        const duplicate = data.tables.some(
+          (t) => t.name.trim().toLowerCase() === name.toLowerCase()
+        );
+        if (duplicate) {
+          return {
+            ok: false,
+            error: "Une table porte déjà ce nom.",
+          };
+        }
+        const created: StoreGuestTable = {
+          id: `tbl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          capacity: FIXED_TABLE_CAPACITY,
+          createdAt: new Date().toISOString(),
+        };
+        setData((prev) => ({
+          ...prev,
+          tables: [...prev.tables, created],
+        }));
+        return { ok: true, table: created };
+      },
+      updateTable: (id, patch) => {
+        const existing = data.tables.find((t) => t.id === id);
+        if (!existing) {
+          return { ok: false, error: "Table introuvable." };
+        }
+        const nextName =
+          patch.name !== undefined ? patch.name.trim() : existing.name;
+
+        if (!nextName) {
+          return { ok: false, error: "Veuillez saisir un nom de table." };
+        }
+        const duplicate = data.tables.some(
+          (t) =>
+            t.id !== id && t.name.trim().toLowerCase() === nextName.toLowerCase()
+        );
+        if (duplicate) {
+          return {
+            ok: false,
+            error: "Une autre table porte déjà ce nom.",
+          };
+        }
+
+        setData((prev) => ({
+          ...prev,
+          tables: prev.tables.map((t) =>
+            t.id === id
+              ? { ...t, name: nextName, capacity: FIXED_TABLE_CAPACITY }
+              : t
+          ),
+        }));
+        return { ok: true };
+      },
+      deleteTable: (id) => {
+        setData((prev) => ({
+          ...prev,
+          tables: prev.tables.filter((t) => t.id !== id),
+          invites: prev.invites.map((g) =>
+            g.tableId === id
+              ? { ...g, tableId: "", updatedAt: new Date().toISOString() }
+              : g
+          ),
+        }));
+      },
+      assignGuestToTable: (guestId, tableId) => {
+        const guest = data.invites.find((g) => g.id === guestId);
+        if (!guest) {
+          return { ok: false, error: "Invité introuvable." };
+        }
+        const cleanTableId = tableId.trim();
+        if (cleanTableId) {
+          const table = data.tables.find((t) => t.id === cleanTableId);
+          if (!table) {
+            return { ok: false, error: "Table introuvable." };
+          }
+          const occupied = data.invites.reduce(
+            (sum, g) =>
+              g.tableId === cleanTableId && g.id !== guestId
+                ? sum + 1 + Math.max(0, Math.floor(g.companions || 0))
+                : sum,
+            0
+          );
+          const needed = 1 + Math.max(0, Math.floor(guest.companions || 0));
+          if (needed > FIXED_TABLE_CAPACITY) {
+            return {
+              ok: false,
+              error: `Cet invité et ses accompagnants (${needed} personnes) dépassent la capacité maximale de ${FIXED_TABLE_CAPACITY} personnes par table.`,
+            };
+          }
+          if (occupied + needed > FIXED_TABLE_CAPACITY) {
+            const remaining = Math.max(0, FIXED_TABLE_CAPACITY - occupied);
+            return {
+              ok: false,
+              error:
+                remaining === 0
+                  ? `"${table.name}" est une table complète (${FIXED_TABLE_CAPACITY}/${FIXED_TABLE_CAPACITY}).`
+                  : `Capacité dépassée pour "${table.name}" : ${remaining} place${remaining > 1 ? "s" : ""} restante${remaining > 1 ? "s" : ""} sur ${FIXED_TABLE_CAPACITY} (${needed} requise${needed > 1 ? "s" : ""}).`,
+            };
+          }
+        }
+        const updatedGuest: StoreGuestItem = {
+          ...guest,
+          tableId: cleanTableId,
+          updatedAt: new Date().toISOString(),
+        };
+        setData((prev) => ({
+          ...prev,
+          invites: prev.invites.map((g) =>
+            g.id === guestId ? updatedGuest : g
+          ),
+        }));
+        return { ok: true };
+      },
+      activeBagId,
+      setActiveBagId,
+      getNextBagCodeNumber: (type) => {
+        const prefix = type === "valise" ? "Valise" : "Carton";
+        const regex = new RegExp(`^${prefix}\\s*N°?\\s*(\\d+)$`, "i");
+        let maxNum = 0;
+        for (const item of data.valises) {
+          if (item.type !== type) continue;
+          const match = regex.exec(item.codeNumber.trim());
+          if (match) {
+            const parsed = Number.parseInt(match[1], 10);
+            if (Number.isFinite(parsed) && parsed > maxNum) {
+              maxNum = parsed;
+            }
+          } else {
+            maxNum += 1;
+          }
+        }
+        const nextNum = String(maxNum + 1).padStart(2, "0");
+        return `${prefix} N°${nextNum}`;
+      },
+      addBagContainer: (input) => {
+        const codeNumber = input.codeNumber.trim();
+        const name = input.name.trim();
+        if (!codeNumber) {
+          return { ok: false, error: "Veuillez indiquer un numéro de contenant." };
+        }
+        if (!name) {
+          return { ok: false, error: "Veuillez saisir un nom ou une description." };
+        }
+        const id = `bag-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const now = new Date().toISOString();
+        const created: StoreBagContainer = {
+          id,
+          type: input.type,
+          codeNumber,
+          name,
+          status: input.status,
+          notes: input.notes?.trim() || undefined,
+          photo: input.photo || undefined,
+          qrCodeId: `FARHATI:BAG:${id}`,
+          articles: [],
+          createdAt: now,
+          updatedAt: now,
+        };
+        setData((prev) => ({
+          ...prev,
+          valises: [created, ...prev.valises],
+        }));
+        return { ok: true, container: created };
+      },
+      updateBagContainer: (id, patch) => {
+        const existing = data.valises.find((v) => v.id === id);
+        if (!existing) {
+          return { ok: false, error: "Contenant introuvable." };
+        }
+        const nextName =
+          patch.name !== undefined ? patch.name.trim() : existing.name;
+        const nextCode =
+          patch.codeNumber !== undefined
+            ? patch.codeNumber.trim()
+            : existing.codeNumber;
+        if (!nextCode) {
+          return { ok: false, error: "Veuillez indiquer un numéro de contenant." };
+        }
+        if (!nextName) {
+          return { ok: false, error: "Veuillez saisir un nom ou une description." };
+        }
+        const updatedContainer: StoreBagContainer = {
+          ...existing,
+          ...patch,
+          codeNumber: nextCode,
+          name: nextName,
+          notes:
+            patch.notes !== undefined
+              ? patch.notes.trim() || undefined
+              : existing.notes,
+          updatedAt: new Date().toISOString(),
+        };
+        setData((prev) => ({
+          ...prev,
+          valises: prev.valises.map((v) =>
+            v.id === id ? updatedContainer : v
+          ),
+        }));
+        return { ok: true };
+      },
+      deleteBagContainer: (id) => {
+        setData((prev) => ({
+          ...prev,
+          valises: prev.valises.filter((v) => v.id !== id),
+        }));
+        if (activeBagId === id) {
+          setActiveBagId(null);
+        }
+      },
+      addBagArticle: (bagId, article) => {
+        const cleanName = article.name.trim();
+        const qty = Math.max(1, Math.floor(article.quantity || 1));
+        if (!cleanName) {
+          return { ok: false, error: "Veuillez saisir le nom de l'article." };
+        }
+        const created: StoreBagArticle = {
+          id: `art-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: cleanName,
+          quantity: qty,
+          category: article.category,
+          checked: article.checked ?? false,
+        };
+        setData((prev) => ({
+          ...prev,
+          valises: prev.valises.map((v) =>
+            v.id === bagId
+              ? {
+                  ...v,
+                  articles: [...v.articles, created],
+                  updatedAt: new Date().toISOString(),
+                }
+              : v
+          ),
+        }));
+        return { ok: true, article: created };
+      },
+      updateBagArticle: (bagId, articleId, patch) => {
+        setData((prev) => ({
+          ...prev,
+          valises: prev.valises.map((v) =>
+            v.id === bagId
+              ? {
+                  ...v,
+                  articles: v.articles.map((a) =>
+                    a.id === articleId
+                      ? {
+                          ...a,
+                          ...patch,
+                          name:
+                            patch.name !== undefined
+                              ? patch.name.trim() || a.name
+                              : a.name,
+                          quantity:
+                            patch.quantity !== undefined
+                              ? Math.max(1, Math.floor(patch.quantity || 1))
+                              : a.quantity,
+                        }
+                      : a
+                  ),
+                  updatedAt: new Date().toISOString(),
+                }
+              : v
+          ),
+        }));
+      },
+      deleteBagArticle: (bagId, articleId) => {
+        setData((prev) => ({
+          ...prev,
+          valises: prev.valises.map((v) =>
+            v.id === bagId
+              ? {
+                  ...v,
+                  articles: v.articles.filter((a) => a.id !== articleId),
+                  updatedAt: new Date().toISOString(),
+                }
+              : v
+          ),
+        }));
+      },
       updateProfile: (patch) =>
         setData((prev) => ({
           ...prev,
@@ -1139,7 +1761,7 @@ export function FarhatiStoreProvider({
         })),
       resetStore: () => setData(EMPTY_FARHATI_STORE),
     }),
-    [data, stats, activeNoteId, aiDraftRequest]
+    [data, stats, activeNoteId, aiDraftRequest, activeGuestId, activeBagId]
   );
 
   return (

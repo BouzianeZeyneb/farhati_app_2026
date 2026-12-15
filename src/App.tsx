@@ -25,7 +25,9 @@ function FarhatiRouterOutlet() {
     currentRoute.id === "planning" ||
     currentRoute.id === "farhati-ai" ||
     currentRoute.id === "beaute-soins" ||
-    currentRoute.id === "style";
+    currentRoute.id === "style" ||
+    currentRoute.id === "invites" ||
+    currentRoute.id === "valises";
 
   const isChatViewport = currentRoute.id === "farhati-ai";
 
