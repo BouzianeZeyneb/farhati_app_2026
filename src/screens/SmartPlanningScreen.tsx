@@ -1037,7 +1037,7 @@ export function SmartPlanningScreen({ goBack }: RouteScreenProps) {
               <span>{copy.planning.remindDayBefore}</span>
               <input
                 type="checkbox"
-                checked={data.notifications.settings.remindDayBefore}
+                checked={data.notificationState.settings.remindDayBefore}
                 onChange={(e) =>
                   updateNotificationSettings({
                     remindDayBefore: e.target.checked,
@@ -1051,7 +1051,7 @@ export function SmartPlanningScreen({ goBack }: RouteScreenProps) {
               <span>{copy.planning.remindSameDay}</span>
               <input
                 type="checkbox"
-                checked={data.notifications.settings.remindSameDay}
+                checked={data.notificationState.settings.remindSameDay}
                 onChange={(e) =>
                   updateNotificationSettings({
                     remindSameDay: e.target.checked,
@@ -1065,7 +1065,7 @@ export function SmartPlanningScreen({ goBack }: RouteScreenProps) {
               <span>{copy.planning.reminderTime}</span>
               <input
                 type="time"
-                value={data.notifications.settings.reminderTime}
+                value={data.notificationState.settings.reminderTime}
                 onChange={(e) =>
                   updateNotificationSettings({ reminderTime: e.target.value })
                 }

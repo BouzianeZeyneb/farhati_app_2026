@@ -23,7 +23,7 @@ import {
   type StoreBagArticle,
   useFarhatiStore,
 } from "../store/farhatiStore";
-import { resizeGuestImageFile } from "../utils/guestHelpers";
+import { resizeBagImageFile as resizeGuestImageFile } from "../utils/valisesHelpers";
 import {
   BAG_STATUS_OPTIONS,
   getBagCategoryMeta,

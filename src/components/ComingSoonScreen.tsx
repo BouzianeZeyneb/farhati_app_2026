@@ -1,6 +1,5 @@
 import React from "react";
 import { ArrowLeft, Sparkles } from "lucide-react";
-import { FloralDecor } from "./FloralDecor";
 
 export function ComingSoonScreen({
   title,
@@ -16,9 +15,8 @@ export function ComingSoonScreen({
   onSecondaryAction?: () => void;
 }) {
   return (
-    <div className="relative grow shrink-0 min-h-full -mx-4 -my-5 px-6 py-6 overflow-hidden flex flex-col items-center justify-center">
-      <FloralDecor variant="default" />
-      <div className="relative z-10 farhati-card w-full p-7 text-center flex flex-col items-center">
+    <div className="h-full min-h-[420px] flex flex-col items-center justify-center px-2 py-6">
+      <div className="farhati-card w-full p-7 text-center flex flex-col items-center">
         <div className="w-14 h-14 rounded-full bg-[var(--farhati-sage-soft)]/70 border border-[var(--farhati-champagne)]/40 flex items-center justify-center text-[var(--farhati-forest)] mb-4">
           <Sparkles className="w-6 h-6" />
         </div>

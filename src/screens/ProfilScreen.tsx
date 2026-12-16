@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Globe,
   Heart,
   Info,
   LogOut,
@@ -22,6 +23,7 @@ import {
   RibbonBowDivider,
 } from "../components/ProfilArtwork";
 import type { RouteId, RouteScreenProps } from "../routes";
+import { useCollaboration } from "../store/collaborationContext";
 import { useFarhatiStore } from "../store/farhatiStore";
 
 function resizeAvatarToMax600(file: File): Promise<string> {
@@ -88,6 +90,12 @@ const PROFILE_MENU_ITEMS: ProfileMenuRow[] = [
     icon: Bell,
   },
   {
+    title: "Langue",
+    subtitle: "Français · العربية · English",
+    target: "langue",
+    icon: Globe,
+  },
+  {
     title: "Confidentialité",
     subtitle: "Vos données en sécurité",
     target: "confidentialite",
@@ -103,26 +111,30 @@ const PROFILE_MENU_ITEMS: ProfileMenuRow[] = [
 
 export function ProfilScreen({ navigate }: RouteScreenProps) {
   const { data, stats, updateProfile, logout } = useFarhatiStore();
+  const { user: collabUser, sessionRestoring, logoutCollab } =
+    useCollaboration();
+  const isAuthenticated = Boolean(data.session || collabUser);
 
   const [photoMenuOpen, setPhotoMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!data.session) {
+    if (!sessionRestoring && !isAuthenticated) {
       navigate("connexion");
     }
-  }, [data.session, navigate]);
+  }, [isAuthenticated, navigate, sessionRestoring]);
 
-  if (!data.session) {
+  if (!isAuthenticated) {
     return null;
   }
 
   const activeAccount =
     data.accounts.find((acc) => acc.id === data.session?.accountId) || null;
   const displayName = (
-    data.session.name ||
+    data.session?.name ||
     activeAccount?.name ||
+    collabUser?.name ||
     data.profil.brideName ||
     "Mon compte"
   ).trim();
@@ -152,6 +164,7 @@ export function ProfilScreen({ navigate }: RouteScreenProps) {
   const handleConfirmLogout = () => {
     setLogoutConfirmOpen(false);
     logout();
+    logoutCollab();
     navigate("connexion");
   };
 

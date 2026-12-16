@@ -7,8 +7,10 @@ import {
   Lightbulb,
   Wallet,
 } from "lucide-react";
-import { BienvenueCrownLogo } from "../components/BienvenueArtwork";
-import { FloralDecor } from "../components/FloralDecor";
+import {
+  BienvenueCrownLogo,
+  BlushBottomRightFloralsSVG,
+} from "../components/BienvenueArtwork";
 import farhatiBienvenueGown from "../assets/images/farhati_bienvenue_gown_1796686423130.jpg";
 import type { RouteId } from "../routes";
 
@@ -51,7 +53,7 @@ export function BienvenueScreen({
     <main className="min-h-[100dvh] w-full farhati-silk-bg flex items-center justify-center sm:py-4 sm:px-4">
       <section
         aria-label="Bienvenue sur FARHATI"
-        className="relative w-full min-h-[100dvh] sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(110,72,78,0.20)] sm:border sm:border-[var(--farhati-card-border)] farhati-blush-bg flex flex-col justify-between px-5 pt-7 pb-5 text-center"
+        className="relative w-full min-h-[100dvh] sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(110,72,78,0.20)] sm:border sm:border-[var(--farhati-blush-border)] farhati-blush-bg flex flex-col justify-between px-5 pt-7 pb-5 text-center"
       >
         {/* Subtle floating blush hearts on top-left matching reference */}
         <div
@@ -62,13 +64,31 @@ export function BienvenueScreen({
           <Heart className="w-2.5 h-2.5 text-[#E5B8BE] fill-[#F4D9DD] ms-2 rotate-12" />
         </div>
 
-        <FloralDecor variant="default" />
+        {/* Soft bottom curve wave + bottom-right rose spray */}
+        <svg
+          viewBox="0 0 390 90"
+          className="pointer-events-none absolute bottom-0 inset-x-0 w-full h-24 opacity-60"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 24 Q195 -4 390 26 L390 90 L0 90 Z"
+            fill="#F9E5E7"
+          />
+          <path
+            d="M0 24 Q195 -4 390 26"
+            fill="none"
+            stroke="#E7C8CC"
+            strokeWidth="1"
+          />
+        </svg>
+        <BlushBottomRightFloralsSVG className="absolute bottom-0 right-0 w-28 h-22 opacity-90" />
 
         {/* Header: Crown + FARHATI + Tagline */}
         <header className="relative z-10 flex flex-col items-center">
           <BienvenueCrownLogo />
 
-          <p className="mt-2.5 text-[13.5px] sm:text-[14px] text-[var(--farhati-ink)] leading-snug max-w-[270px] font-normal">
+          <p className="mt-2.5 text-[13.5px] sm:text-[14px] text-[#354235] leading-snug max-w-[270px] font-normal">
             Votre alliée pour une
             <span className="block">
               préparation de mariage parfaite{" "}
@@ -123,7 +143,7 @@ export function BienvenueScreen({
                 <span className="w-8 h-8 rounded-full bg-[var(--farhati-sage-soft)]/55 border border-[var(--farhati-sage)]/20 flex items-center justify-center text-[var(--farhati-forest)] group-hover:scale-105 transition-transform">
                   <Icon className="w-[18px] h-[18px]" />
                 </span>
-                <span className="text-[12.5px] sm:text-[13px] font-medium text-[var(--farhati-ink)] leading-tight">
+                <span className="text-[12.5px] sm:text-[13px] font-medium text-[#2B352C] leading-tight">
                   {card.label}
                 </span>
               </button>
@@ -170,7 +190,7 @@ export function BienvenueScreen({
           <button
             type="button"
             onClick={() => navigate("connexion")}
-            className="mt-2.5 min-h-[32px] px-4 text-[13px] font-medium text-[var(--farhati-ink)] hover:text-[var(--farhati-forest)] hover:underline transition-colors cursor-pointer"
+            className="mt-2.5 min-h-[32px] px-4 text-[13px] font-medium text-[#2B352C] hover:text-[var(--farhati-forest)] hover:underline transition-colors cursor-pointer"
           >
             Passer
           </button>

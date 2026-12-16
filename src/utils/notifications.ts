@@ -107,7 +107,7 @@ export function computeNotifications(
   data: FarhatiStoreData,
   now: Date = new Date()
 ): GeneratedNotification[] {
-  const { settings, readIds } = data.notifications;
+  const { settings, readIds } = data.notificationState;
   if (!settings.enabled) {
     return [];
   }
@@ -288,7 +288,7 @@ export function computeDailyGentleReminder(
   data: FarhatiStoreData,
   now: Date = new Date()
 ): string | null {
-  if (!data.notifications.settings.enabled) {
+  if (!data.notificationState.settings.enabled) {
     return null;
   }
 

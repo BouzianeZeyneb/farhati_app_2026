@@ -36,7 +36,7 @@ export function SplashScreen({
     <main className="min-h-[100dvh] w-full farhati-silk-bg flex items-center justify-center sm:py-4 sm:px-4">
       <section
         aria-label="FARHATI Page d'accueil"
-        className="relative w-full min-h-[100dvh] sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(45,66,42,0.22)] sm:border sm:border-[var(--farhati-card-border)] bg-[#FBF4E8]"
+        className="relative w-full min-h-[100dvh] sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(45,66,42,0.22)] sm:border sm:border-[#DFCFB4]/75 bg-[#FBF4E8]"
       >
         {/* Full-canvas Photorealistic Bridal Studio Photograph */}
         <img
@@ -59,7 +59,7 @@ export function SplashScreen({
 
             <p
               dir="rtl"
-              className="font-arabic-sans mt-2.5 text-[14px] sm:text-[15px] font-medium text-[var(--farhati-ink)] tracking-normal leading-snug drop-shadow-[0_1px_4px_rgba(255,253,249,0.9)]"
+              className="font-arabic-sans mt-2.5 text-[14px] sm:text-[15px] font-medium text-[#2E3C2E] tracking-normal leading-snug drop-shadow-[0_1px_4px_rgba(255,253,249,0.9)]"
             >
               كل خطوة أقرب إلى يومك الجميل ♡
             </p>

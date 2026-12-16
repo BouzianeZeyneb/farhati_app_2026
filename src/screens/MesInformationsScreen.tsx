@@ -14,6 +14,7 @@ import {
 import { FloralDecor } from "../components/FloralDecor";
 import { HeartDividerFlourish } from "../components/NotesArtwork";
 import type { RouteScreenProps } from "../routes";
+import { useCollaboration } from "../store/collaborationContext";
 import { useFarhatiStore } from "../store/farhatiStore";
 
 interface FormErrors {
@@ -29,29 +30,43 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function MesInformationsScreen({ navigate }: RouteScreenProps) {
   const { data, updateAccountInfo } = useFarhatiStore();
+  const { user: collabUser, sessionRestoring } = useCollaboration();
+  const isAuthenticated = Boolean(data.session || collabUser);
 
   useEffect(() => {
-    if (!data.session) {
+    if (!sessionRestoring && !isAuthenticated) {
       navigate("connexion");
     }
-  }, [data.session, navigate]);
+  }, [isAuthenticated, navigate, sessionRestoring]);
 
   const activeAccount =
     data.accounts.find((acc) => acc.id === data.session?.accountId) || null;
 
   const [fullName, setFullName] = useState(
-    () => activeAccount?.name || data.session?.name || data.profil.brideName || ""
+    () =>
+      activeAccount?.name ||
+      data.session?.name ||
+      collabUser?.name ||
+      data.profil.brideName ||
+      ""
   );
   const [email, setEmail] = useState(
     () =>
       activeAccount?.email ||
       activeAccount?.emailOrPhone ||
+      collabUser?.email ||
       data.session?.emailOrPhone ||
       ""
   );
-  const [phone, setPhone] = useState(() => activeAccount?.phone || "");
+  const [phone, setPhone] = useState(
+    () => activeAccount?.phone || collabUser?.phone || ""
+  );
   const [weddingDate, setWeddingDate] = useState(
-    () => data.profil.weddingDate || activeAccount?.weddingDate || ""
+    () =>
+      data.profil.weddingDate ||
+      activeAccount?.weddingDate ||
+      collabUser?.weddingDate ||
+      ""
   );
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -65,7 +80,7 @@ export function MesInformationsScreen({ navigate }: RouteScreenProps) {
   const [errors, setErrors] = useState<FormErrors>({});
   const [successMessage, setSuccessMessage] = useState("");
 
-  if (!data.session) {
+  if (!isAuthenticated) {
     return null;
   }
 

@@ -9,30 +9,55 @@ import React, {
 import type { BottomNavTabId } from "./components/BottomNavBar";
 import { AProposScreen } from "./screens/AProposScreen";
 import { AccueilScreen } from "./screens/AccueilScreen";
+import {
+  AccountConfirmedScreen,
+  CommencerScreen,
+  CreatePasswordScreen,
+  ForgotPasswordScreen,
+  JoinSpaceOnboardingScreen,
+  ResetLinkSentScreen,
+  VerifyEmailScreen,
+  VerifyPhoneScreen,
+} from "./screens/AuthFlowScreens";
 import { BeauteSoinsScreen, StyleScreen } from "./screens/BeautyStyleScreens";
 import { BienvenueScreen } from "./screens/BienvenueScreen";
+import {
+  InspirationRouteScreen,
+  LanguageRouteScreen,
+} from "./screens/BrideRouteScreens";
 import { BudgetAIScreen } from "./screens/BudgetAIScreen";
 import { BudgetDetailScreen } from "./screens/BudgetDetailScreen";
+import { CollaborationScreen } from "./screens/CollaborationScreen";
 import { ConfidentialiteScreen } from "./screens/ConfidentialiteScreen";
 import { ConnexionScreen } from "./screens/ConnexionScreen";
 import { FarhatiAIScreen } from "./screens/FarhatiAIScreen";
 import { InscriptionScreen } from "./screens/InscriptionScreen";
-import { InviteEditorScreen } from "./screens/InviteEditorScreen";
-import { InvitesScreen } from "./screens/InvitesScreen";
 import { MarketplaceScreen } from "./screens/MarketplaceScreen";
 import { MesInformationsScreen } from "./screens/MesInformationsScreen";
+import { MonEspaceScreen } from "./screens/MonEspaceScreen";
 import { NoteEditorScreen } from "./screens/NoteEditorScreen";
 import { NotesScreen } from "./screens/NotesScreen";
 import { NotificationsScreen } from "./screens/NotificationsScreen";
 import { SplashScreen } from "./screens/OnboardingScreens";
-import { PlusScreen } from "./screens/PlusScreen";
-import { ProfilScreen } from "./screens/ProfilScreen";
+import { PlusMenuScreen } from "./screens/PlusMenuScreen";
 import { SmartPlanningScreen } from "./screens/SmartPlanningScreen";
-import { TablesScreen } from "./screens/TablesScreen";
 import { TachesScreen } from "./screens/TachesScreen";
+import { InviteEditorScreen } from "./screens/InviteEditorScreen";
+import { InvitesScreen } from "./screens/InvitesScreen";
+import { TablesScreen } from "./screens/TablesScreen";
+import { ModeJourJScreen } from "./screens/PlusNewModulesScreens";
 import { ValiseDetailsScreen } from "./screens/ValiseDetailsScreen";
 import { ValiseEditorScreen } from "./screens/ValiseEditorScreen";
 import { ValisesScreen } from "./screens/ValisesScreen";
+import { ProfilScreen } from "./screens/ProfilScreen";
+import {
+  TrousseauCategoriesScreen,
+  TrousseauCategoryDetailScreen,
+  TrousseauDashboardScreen,
+  TrousseauItemDetailScreen,
+  TrousseauItemFormScreen,
+  TrousseauManageCategoriesScreen,
+} from "./screens/TrousseauModuleScreen";
 
 export type RouteId =
   | "splash"
@@ -43,35 +68,50 @@ export type RouteId =
   | "commencer"
   | "connexion"
   | "mot-de-passe-oublie"
+  | "lien-envoye"
+  | "creation-mot-de-passe"
   | "reinitialisation"
+  | "verification-email"
+  | "verification-telephone"
+  | "confirmation-compte"
+  | "rejoindre-espace"
   | "inscription"
   | "accueil"
-  | "notifications"
   | "farhati-ai"
   | "trousseau"
+  | "trousseau-categories"
+  | "trousseau-categorie"
+  | "trousseau-article"
+  | "trousseau-article-edition"
+  | "trousseau-gerer-categories"
   | "taches"
   | "inspiration"
   | "plus"
-  | "marketplace"
   | "budget"
   | "budget-detail"
   | "planning"
+  | "beaute-soins"
+  | "style"
+  | "marketplace"
   | "invites"
   | "invite-editeur"
   | "tables"
-  | "beaute-soins"
-  | "style"
-  | "literie"
   | "valises"
+  | "valise-cartons"
   | "valise-details"
   | "valise-editeur"
+  | "mode-jour-j"
+  | "notifications"
+  | "literie"
   | "notes"
   | "note-editeur"
   | "mon-espace"
+  | "collaboration"
   | "profil"
   | "mes-informations"
   | "confidentialite"
-  | "a-propos";
+  | "a-propos"
+  | "langue";
 
 export interface RouteScreenProps {
   navigate: (to: RouteId) => void;
@@ -146,10 +186,11 @@ export const APP_ROUTES: RouteDefinition[] = [
     id: "commencer",
     title: "Commencer",
     description:
-      "Votre accès personnalisé vers la connexion FARHATI sera bientôt disponible.",
+      "Choisissez votre profil Mariée ou Membre pour accéder à FARHATI.",
     showBottomNav: false,
-    showHeader: true,
+    showHeader: false,
     navTab: "accueil",
+    component: CommencerScreen,
   },
   {
     id: "connexion",
@@ -164,19 +205,74 @@ export const APP_ROUTES: RouteDefinition[] = [
     id: "mot-de-passe-oublie",
     title: "Mot de passe oublié",
     description:
-      "La récupération sécurisée de votre mot de passe sera bientôt disponible.",
+      "Recevez un lien ou un code pour réinitialiser votre mot de passe.",
     showBottomNav: false,
-    showHeader: true,
+    showHeader: false,
     navTab: "accueil",
+    component: ForgotPasswordScreen,
+  },
+  {
+    id: "lien-envoye",
+    title: "Lien envoyé",
+    description: "Vérifiez votre boîte mail ou SMS pour réinitialiser votre mot de passe.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "accueil",
+    component: ResetLinkSentScreen,
+  },
+  {
+    id: "creation-mot-de-passe",
+    title: "Nouveau mot de passe",
+    description: "Choisissez un nouveau mot de passe sécurisé.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "accueil",
+    component: CreatePasswordScreen,
   },
   {
     id: "reinitialisation",
     title: "Réinitialisation",
-    description:
-      "La réinitialisation de votre mot de passe sera bientôt disponible.",
+    description: "Créez un nouveau mot de passe sécurisé pour votre compte FARHATI.",
     showBottomNav: false,
-    showHeader: true,
+    showHeader: false,
     navTab: "accueil",
+    component: CreatePasswordScreen,
+  },
+  {
+    id: "verification-email",
+    title: "Vérifiez votre email",
+    description: "Saisissez le code à 6 chiffres envoyé à votre adresse email.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "accueil",
+    component: VerifyEmailScreen,
+  },
+  {
+    id: "verification-telephone",
+    title: "Vérifiez votre numéro",
+    description: "Saisissez le code à 6 chiffres envoyé par SMS.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "accueil",
+    component: VerifyPhoneScreen,
+  },
+  {
+    id: "confirmation-compte",
+    title: "Confirmation",
+    description: "Votre compte FARHATI est prêt.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "accueil",
+    component: AccountConfirmedScreen,
+  },
+  {
+    id: "rejoindre-espace",
+    title: "Rejoindre un espace",
+    description: "Rejoignez l'espace de collaboration de la mariée.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "accueil",
+    component: JoinSpaceOnboardingScreen,
   },
   {
     id: "inscription",
@@ -199,15 +295,6 @@ export const APP_ROUTES: RouteDefinition[] = [
     component: AccueilScreen,
   },
   {
-    id: "notifications",
-    title: "Notifications",
-    description: "Vos rappels d'échéances et alertes personnalisées.",
-    showBottomNav: false,
-    showHeader: false,
-    navTab: "accueil",
-    component: NotificationsScreen,
-  },
-  {
     id: "farhati-ai",
     title: "FARHATI AI",
     description:
@@ -219,12 +306,63 @@ export const APP_ROUTES: RouteDefinition[] = [
   },
   {
     id: "trousseau",
-    title: "Trousseau",
+    title: "Mon Trousseau",
     description:
-      "Suivi complet des articles de votre trousseau, quantités et montants en DA.",
+      "Vue générale et progression globale de votre trousseau de mariage.",
     showBottomNav: true,
-    showHeader: true,
+    showHeader: false,
     navTab: "trousseau",
+    component: TrousseauDashboardScreen,
+  },
+  {
+    id: "trousseau-categories",
+    title: "Mes catégories",
+    description:
+      "Organisez votre trousseau selon vos envies et vos besoins.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "trousseau",
+    component: TrousseauCategoriesScreen,
+  },
+  {
+    id: "trousseau-categorie",
+    title: "Détail catégorie",
+    description:
+      "Articles, quantités, variantes et statuts d'une catégorie du trousseau.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "trousseau",
+    component: TrousseauCategoryDetailScreen,
+  },
+  {
+    id: "trousseau-article",
+    title: "Détails de l'article",
+    description:
+      "Consultation et suivi des variantes et statuts d'un article.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "trousseau",
+    component: TrousseauItemDetailScreen,
+  },
+  {
+    id: "trousseau-article-edition",
+    title: "Article du trousseau",
+    description:
+      "Ajouter ou modifier un article avec variantes de couleurs et tailles.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "trousseau",
+    component: TrousseauItemFormScreen,
+  },
+  {
+    id: "trousseau-gerer-categories",
+    title: "Gérer les catégories",
+    description:
+      "Ajouter, modifier, supprimer ou réorganiser les catégories du trousseau.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "trousseau",
+    component: TrousseauManageCategoriesScreen,
   },
   {
     id: "taches",
@@ -244,26 +382,17 @@ export const APP_ROUTES: RouteDefinition[] = [
     showBottomNav: true,
     showHeader: true,
     navTab: "plus",
+    component: InspirationRouteScreen,
   },
   {
     id: "plus",
     title: "Plus",
     description:
-      "Accès au budget, planning, marketplace, literie, notes, espace familial et profil.",
+      "Accès à la collaboration, budget, planning, tâches, inspiration, marketplace, invités, Mode Jour J, Mon Espace et notifications.",
     showBottomNav: true,
-    showHeader: false,
+    showHeader: true,
     navTab: "plus",
-    component: PlusScreen,
-  },
-  {
-    id: "marketplace",
-    title: "Marketplace",
-    description:
-      "Boutiques mariage, prestataires locaux et découverte sur Google Maps.",
-    showBottomNav: true,
-    showHeader: false,
-    navTab: "plus",
-    component: MarketplaceScreen,
+    component: PlusMenuScreen,
   },
   {
     id: "budget",
@@ -296,35 +425,6 @@ export const APP_ROUTES: RouteDefinition[] = [
     component: SmartPlanningScreen,
   },
   {
-    id: "invites",
-    title: "Gestion des invités",
-    description:
-      "Gérez la liste de vos invités, leurs confirmations et accompagnants.",
-    showBottomNav: true,
-    showHeader: false,
-    navTab: "plus",
-    component: InvitesScreen,
-  },
-  {
-    id: "invite-editeur",
-    title: "Invité",
-    description: "Ajouter ou modifier un invité de votre mariage.",
-    showBottomNav: false,
-    showHeader: false,
-    navTab: "plus",
-    component: InviteEditorScreen,
-  },
-  {
-    id: "tables",
-    title: "Gestion des tables",
-    description:
-      "Organisez vos tables et répartissez vos invités selon les places disponibles.",
-    showBottomNav: false,
-    showHeader: false,
-    navTab: "plus",
-    component: TablesScreen,
-  },
-  {
     id: "beaute-soins",
     title: "Beauté & Soins",
     description: "Routine skincare et mise en beauté pour le mariage.",
@@ -343,16 +443,57 @@ export const APP_ROUTES: RouteDefinition[] = [
     component: StyleScreen,
   },
   {
-    id: "literie",
-    title: "Literie & Maison",
+    id: "marketplace",
+    title: "Marketplace",
     description:
-      "Organisation dédiée au linge de maison, literie et décoration intérieure.",
+      "Boutiques mariage, prestataires locaux et découverte sur carte interactive.",
     showBottomNav: true,
-    showHeader: true,
-    navTab: "trousseau",
+    showHeader: false,
+    navTab: "plus",
+    component: MarketplaceScreen,
+  },
+  {
+    id: "invites",
+    title: "Invités",
+    description:
+      "Liste complète des invités, catégories, présences et affectation aux tables.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "plus",
+    component: InvitesScreen,
+  },
+  {
+    id: "invite-editeur",
+    title: "Ajouter un invité",
+    description:
+      "Ajoutez ou modifiez un invité, ses accompagnants, son statut et sa table.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "plus",
+    component: InviteEditorScreen,
+  },
+  {
+    id: "tables",
+    title: "Gestion des tables",
+    description:
+      "Organisez vos tables et suivez le nombre de places occupées.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "plus",
+    component: TablesScreen,
   },
   {
     id: "valises",
+    title: "Mes valises & cartons",
+    description:
+      "Organisez vos valises, vos cartons, leurs articles et leurs statuts de préparation.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "plus",
+    component: ValisesScreen,
+  },
+  {
+    id: "valise-cartons",
     title: "Mes valises & cartons",
     description:
       "Organisez vos valises, vos cartons, leurs articles et leurs statuts de préparation.",
@@ -382,6 +523,36 @@ export const APP_ROUTES: RouteDefinition[] = [
     component: ValiseEditorScreen,
   },
   {
+    id: "mode-jour-j",
+    title: "Mode Jour J",
+    description:
+      "Compte à rebours, déroulé heure par heure et trousse d'urgence du grand jour.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "plus",
+    component: ModeJourJScreen,
+  },
+  {
+    id: "notifications",
+    title: "Notifications",
+    description:
+      "Rappels importants, alertes budget et activité de votre espace.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "plus",
+    component: NotificationsScreen,
+  },
+  {
+    id: "literie",
+    title: "Ma Literie",
+    description:
+      "Organisation dédiée au linge de maison, literie et décoration intérieure.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "trousseau",
+    component: TrousseauCategoryDetailScreen,
+  },
+  {
     id: "notes",
     title: "Notes",
     description:
@@ -404,10 +575,21 @@ export const APP_ROUTES: RouteDefinition[] = [
     id: "mon-espace",
     title: "Mon Espace",
     description:
-      "Partage familial et coordination avec vos proches de confiance.",
+      "Espace personnel entièrement privé protégé par code PIN et biométrie.",
     showBottomNav: true,
-    showHeader: true,
+    showHeader: false,
     navTab: "plus",
+    component: MonEspaceScreen,
+  },
+  {
+    id: "collaboration",
+    title: "Collaboration",
+    description:
+      "Préparez votre mariage avec vos proches en gardant le contrôle total.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "plus",
+    component: CollaborationScreen,
   },
   {
     id: "profil",
@@ -447,6 +629,15 @@ export const APP_ROUTES: RouteDefinition[] = [
     navTab: "plus",
     component: AProposScreen,
   },
+  {
+    id: "langue",
+    title: "Langue",
+    description: "Choisissez la langue de votre interface FARHATI.",
+    showBottomNav: true,
+    showHeader: true,
+    navTab: "plus",
+    component: LanguageRouteScreen,
+  },
 ];
 
 const ROUTE_MAP: Record<RouteId, RouteDefinition> = APP_ROUTES.reduce(
@@ -467,7 +658,8 @@ export function isRouteId(value: string): value is RouteId {
 
 function readInitialRouteFromHash(): RouteId {
   try {
-    const clean = window.location.hash.replace(/^#\/?/, "").trim();
+    const raw = window.location.hash.replace(/^#\/?/, "").trim();
+    const clean = raw.split("?")[0] || "";
     if (isRouteId(clean)) return clean;
   } catch {
     // Ignore hash access errors
@@ -499,7 +691,8 @@ export function NavigationProvider({
   const syncHash = useCallback((id: RouteId) => {
     try {
       const targetHash = `#/${id}`;
-      if (window.location.hash !== targetHash) {
+      const currentBase = (window.location.hash || "").split("?")[0];
+      if (currentBase !== targetHash) {
         window.history.replaceState(null, "", targetHash);
       }
     } catch {

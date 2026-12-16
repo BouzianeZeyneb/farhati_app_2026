@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Check, Eye, EyeOff, Heart, Lock, Mail } from "lucide-react";
 import { BienvenueCrownLogo } from "../components/BienvenueArtwork";
-import { FloralDecor } from "../components/FloralDecor";
+import { FloralCorner } from "../components/FarhatiArtwork";
 import type { RouteId } from "../routes";
-import { useFarhatiStore } from "../store/farhatiStore";
+import { useCollaboration } from "../store/collaborationContext";
 
 function ConnexionGoldenArchSVG() {
   return (
@@ -90,7 +90,14 @@ export function ConnexionScreen({
   navigate: (to: RouteId) => void;
   goBack?: () => void;
 }) {
-  const { loginWithCredentials } = useFarhatiStore();
+  const {
+    loginAccount,
+    setSelectedProfileType,
+    pendingInviteToken,
+    loading,
+    error,
+    clearError,
+  } = useCollaboration();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -98,49 +105,74 @@ export function ConnexionScreen({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [socialNotice, setSocialNotice] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSocialNotice(null);
+    clearError();
 
     if (!identifier.trim() || !password.trim()) {
       setErrorMsg("Veuillez remplir tous les champs");
       return;
     }
 
-    const result = loginWithCredentials(identifier, password, rememberMe);
-    if (!result.ok) {
-      setErrorMsg(result.error);
+    setErrorMsg(null);
+    const result = await loginAccount({
+      identifier: identifier.trim(),
+      password,
+      rememberMe,
+    });
+    if (!result.ok || !result.user) {
       return;
     }
 
-    setErrorMsg(null);
-    navigate("accueil");
+    if (result.user.profileType === "MEMBRE") {
+      if (pendingInviteToken || !result.spaces || result.spaces.length === 0) {
+        navigate("rejoindre-espace");
+      } else {
+        navigate("accueil");
+      }
+      return;
+    }
+
+    navigate("trousseau");
   };
 
   const handleSocialClick = () => {
     setErrorMsg(null);
-    setSocialNotice("Bientôt disponible");
+    clearError();
+    setSocialNotice("Connexion sociale bientôt disponible");
   };
 
   return (
     <main className="min-h-[100dvh] w-full farhati-silk-bg flex items-center justify-center sm:py-4 sm:px-4">
       <section
         aria-label="Connexion FARHATI"
-        className="relative w-full min-h-[100dvh] sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(110,72,78,0.20)] sm:border sm:border-[var(--farhati-card-border)] farhati-blush-bg flex flex-col justify-between px-6 pt-8 pb-6"
+        className="relative w-full min-h-[100dvh] sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(110,72,78,0.20)] sm:border sm:border-[var(--farhati-blush-border)] farhati-blush-bg flex flex-col justify-between px-6 pt-8 pb-6"
       >
-        {/* Golden Pointed Arch & Shared Watercolor Floral Decor */}
+        {/* Golden Pointed Arch & Corner Florals */}
         <ConnexionGoldenArchSVG />
-        <FloralDecor variant="form" />
+        <FloralCorner
+          position="top-right"
+          className="absolute top-2 w-28 h-24 opacity-90"
+        />
+        <FloralCorner
+          position="bottom-left"
+          className="absolute w-24 h-20 opacity-85"
+        />
+        <FloralCorner
+          position="bottom-right"
+          className="absolute w-28 h-24 opacity-90"
+        />
 
         {/* Header: Crown Logo + Title + Subtitle */}
         <header className="relative z-10 flex flex-col items-center text-center pt-1">
           <BienvenueCrownLogo />
 
-          <h1 className="font-display text-[31px] sm:text-[33px] font-bold text-[var(--farhati-ink)] leading-tight mt-2.5">
+          <h1 className="font-display text-[31px] sm:text-[33px] font-bold text-[#222D23] leading-tight mt-2.5">
             Bienvenue !
           </h1>
 
-          <p className="mt-1.5 text-[13.5px] sm:text-[14px] text-[var(--farhati-ink-muted)] leading-snug max-w-[260px]">
+          <p className="mt-1.5 text-[13.5px] sm:text-[14px] text-[#354235] leading-snug max-w-[260px]">
             Connectez-vous pour continuer
             <span className="block">
               votre voyage de mariage{" "}
@@ -159,8 +191,8 @@ export function ConnexionScreen({
           className="relative z-10 w-full flex flex-col gap-3 my-auto py-3"
         >
           {/* Email ou numéro de téléphone */}
-          <label className="relative flex items-center h-[52px] w-full rounded-[18px] bg-[#FFF9F8]/95 border border-[var(--farhati-card-border)] shadow-[0_6px_16px_-8px_rgba(130,82,88,0.14)] px-3 focus-within:border-[var(--farhati-champagne)] transition-colors">
-            <span className="w-8 h-8 rounded-full bg-[#FCEEEF] flex items-center justify-center text-[var(--farhati-ink)] shrink-0">
+          <label className="relative flex items-center h-[52px] w-full rounded-[18px] bg-[#FFF9F8]/95 border border-[var(--farhati-blush-border)] shadow-[0_6px_16px_-8px_rgba(130,82,88,0.14)] px-3 focus-within:border-[var(--farhati-champagne)] transition-colors">
+            <span className="w-8 h-8 rounded-full bg-[#FCEEEF] flex items-center justify-center text-[#2B352C] shrink-0">
               <Mail className="w-4 h-4" />
             </span>
             <input
@@ -169,16 +201,17 @@ export function ConnexionScreen({
               onChange={(e) => {
                 setIdentifier(e.target.value);
                 if (errorMsg) setErrorMsg(null);
+                if (error) clearError();
               }}
               placeholder="Email ou numéro de téléphone"
               autoComplete="username"
-              className="w-full bg-transparent px-3 text-[13.5px] text-[var(--farhati-ink)] placeholder:text-[var(--farhati-ink-muted)] focus:outline-none"
+              className="w-full bg-transparent px-3 text-[13.5px] text-[#2B352C] placeholder:text-[#766D6E] focus:outline-none"
             />
           </label>
 
           {/* Mot de passe */}
-          <label className="relative flex items-center h-[52px] w-full rounded-[18px] bg-[#FFF9F8]/95 border border-[var(--farhati-card-border)] shadow-[0_6px_16px_-8px_rgba(130,82,88,0.14)] px-3 focus-within:border-[var(--farhati-champagne)] transition-colors">
-            <span className="w-8 h-8 rounded-full bg-[#FCEEEF] flex items-center justify-center text-[var(--farhati-ink)] shrink-0">
+          <label className="relative flex items-center h-[52px] w-full rounded-[18px] bg-[#FFF9F8]/95 border border-[var(--farhati-blush-border)] shadow-[0_6px_16px_-8px_rgba(130,82,88,0.14)] px-3 focus-within:border-[var(--farhati-champagne)] transition-colors">
+            <span className="w-8 h-8 rounded-full bg-[#FCEEEF] flex items-center justify-center text-[#2B352C] shrink-0">
               <Lock className="w-4 h-4" />
             </span>
             <input
@@ -187,10 +220,11 @@ export function ConnexionScreen({
               onChange={(e) => {
                 setPassword(e.target.value);
                 if (errorMsg) setErrorMsg(null);
+                if (error) clearError();
               }}
               placeholder="Mot de passe"
               autoComplete="current-password"
-              className="w-full bg-transparent px-3 text-[13.5px] text-[var(--farhati-ink)] placeholder:text-[var(--farhati-ink-muted)] focus:outline-none"
+              className="w-full bg-transparent px-3 text-[13.5px] text-[#2B352C] placeholder:text-[#766D6E] focus:outline-none"
             />
             <button
               type="button"
@@ -200,7 +234,7 @@ export function ConnexionScreen({
                   ? "Masquer le mot de passe"
                   : "Afficher le mot de passe"
               }
-              className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--farhati-ink-muted)] hover:text-[var(--farhati-forest)] hover:bg-[#FCEEEF]/70 transition-colors cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[#4D584C] hover:text-[var(--farhati-forest)] hover:bg-[#FCEEEF]/70 transition-colors cursor-pointer shrink-0"
             >
               {showPassword ? (
                 <Eye className="w-4 h-4" />
@@ -222,41 +256,42 @@ export function ConnexionScreen({
               <span
                 className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center border transition-colors ${
                   rememberMe
-                    ? "bg-[var(--farhati-forest)] border-[var(--farhati-forest)] text-[var(--farhati-on-primary)]"
-                    : "bg-[#FFF9F8] border-[var(--farhati-card-border)] text-transparent"
+                    ? "bg-[var(--farhati-forest)] border-[var(--farhati-forest)] text-white"
+                    : "bg-[#FFF9F8] border-[#C9B7B8] text-transparent"
                 }`}
               >
                 <Check className="w-3 h-3 stroke-[2.8]" />
               </span>
-              <span className="text-[13px] font-medium text-[var(--farhati-ink)] group-hover:text-[var(--farhati-forest)]">
+              <span className="text-[13px] font-medium text-[#2B352C] group-hover:text-[var(--farhati-forest)]">
                 Se souvenir de moi
               </span>
             </button>
           </div>
 
           {/* Inline Error Message */}
-          {errorMsg && (
+          {(errorMsg || error) && (
             <div
               role="alert"
-              className="rounded-2xl bg-[var(--farhati-error)]/10 border border-[var(--farhati-error)]/40 px-3.5 py-2 text-center text-[12.5px] font-medium text-[var(--farhati-error)]"
+              className="rounded-2xl bg-[#FDF1F2] border border-[#E7B6BC] px-3.5 py-2 text-center text-[12.5px] font-medium text-[#9B3B46]"
             >
-              {errorMsg}
+              {errorMsg || error}
             </div>
           )}
 
           {/* Bouton Se connecter */}
           <button
             type="submit"
-            className="farhati-btn-primary w-full h-[48px] mt-1 text-[15px] font-medium inline-flex items-center justify-center cursor-pointer"
+            disabled={loading}
+            className="farhati-btn-primary w-full h-[48px] mt-1 text-[15px] font-medium inline-flex items-center justify-center cursor-pointer disabled:opacity-70"
           >
-            Se connecter
+            {loading ? "Connexion..." : "Se connecter"}
           </button>
 
           {/* Séparateur ou */}
           <div className="flex items-center gap-3 py-1">
-            <span className="flex-1 h-px bg-[var(--farhati-card-border)]" />
-            <span className="text-[13px] font-semibold text-[var(--farhati-ink)]">ou</span>
-            <span className="flex-1 h-px bg-[var(--farhati-card-border)]" />
+            <span className="flex-1 h-px bg-[#DFC8CA]" />
+            <span className="text-[13px] font-semibold text-[#2B352C]">ou</span>
+            <span className="flex-1 h-px bg-[#DFC8CA]" />
           </div>
 
           {/* Boutons Google & Facebook */}
@@ -264,7 +299,7 @@ export function ConnexionScreen({
             <button
               type="button"
               onClick={handleSocialClick}
-              className="h-[46px] rounded-[16px] bg-[#FFFDFC]/95 border border-[var(--farhati-card-border)] shadow-[0_6px_16px_-10px_rgba(130,82,88,0.18)] hover:border-[var(--farhati-champagne)] flex items-center justify-center gap-2 text-[13.5px] font-semibold text-[var(--farhati-ink)] active:scale-[0.98] transition-all cursor-pointer"
+              className="h-[46px] rounded-[16px] bg-[#FFFDFC]/95 border border-[var(--farhati-blush-border)] shadow-[0_6px_16px_-10px_rgba(130,82,88,0.18)] hover:border-[var(--farhati-champagne)] flex items-center justify-center gap-2 text-[13.5px] font-semibold text-[#2B352C] active:scale-[0.98] transition-all cursor-pointer"
             >
               <GoogleIcon />
               <span>Google</span>
@@ -273,7 +308,7 @@ export function ConnexionScreen({
             <button
               type="button"
               onClick={handleSocialClick}
-              className="h-[46px] rounded-[16px] bg-[#FFFDFC]/95 border border-[var(--farhati-card-border)] shadow-[0_6px_16px_-10px_rgba(130,82,88,0.18)] hover:border-[var(--farhati-champagne)] flex items-center justify-center gap-2 text-[13.5px] font-semibold text-[#2854A8] active:scale-[0.98] transition-all cursor-pointer"
+              className="h-[46px] rounded-[16px] bg-[#FFFDFC]/95 border border-[var(--farhati-blush-border)] shadow-[0_6px_16px_-10px_rgba(130,82,88,0.18)] hover:border-[var(--farhati-champagne)] flex items-center justify-center gap-2 text-[13.5px] font-semibold text-[#2854A8] active:scale-[0.98] transition-all cursor-pointer"
             >
               <FacebookIcon />
               <span>Facebook</span>
@@ -283,7 +318,7 @@ export function ConnexionScreen({
           {socialNotice && (
             <p
               role="status"
-              className="text-center text-[12px] font-medium text-[var(--farhati-forest)] bg-[#FFF9F8]/90 border border-[var(--farhati-card-border)] rounded-full py-1 px-3 mx-auto"
+              className="text-center text-[12px] font-medium text-[var(--farhati-forest)] bg-[#FFF9F8]/90 border border-[var(--farhati-blush-border)] rounded-full py-1 px-3 mx-auto"
             >
               {socialNotice}
             </p>
@@ -295,19 +330,22 @@ export function ConnexionScreen({
           <button
             type="button"
             onClick={() => navigate("mot-de-passe-oublie")}
-            className="text-[13px] font-medium text-[var(--farhati-ink)] underline underline-offset-2 hover:text-[var(--farhati-forest)] transition-colors cursor-pointer"
+            className="text-[13px] font-medium text-[#2B352C] underline underline-offset-2 hover:text-[var(--farhati-forest)] transition-colors cursor-pointer"
           >
             Mot de passe oublié ?
           </button>
 
-          <p className="text-[12.5px] text-[var(--farhati-ink-muted)]">
+          <p className="text-[12.5px] text-[#4D584C]">
             Vous n&apos;avez pas de compte ?{" "}
             <button
               type="button"
-              onClick={() => navigate("inscription")}
-              className="font-bold text-[var(--farhati-ink)] hover:text-[var(--farhati-forest)] hover:underline transition-colors cursor-pointer"
+              onClick={() => {
+                setSelectedProfileType(null);
+                navigate("commencer");
+              }}
+              className="font-bold text-[#2B352C] hover:text-[var(--farhati-forest)] hover:underline transition-colors cursor-pointer"
             >
-              Inscription
+              Créer un compte
             </button>
           </p>
         </footer>

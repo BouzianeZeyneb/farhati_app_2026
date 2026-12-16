@@ -1,5 +1,10 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import type { Language } from "../types";
+import { INITIAL_FARHATI_STATE } from "../data/initialData";
+import type {
+  AppNotification,
+  InspirationItem,
+  Language,
+} from "../types";
 import type {
   FarhatiRegisteredBusiness,
   MarketplaceFavoriteRecord,
@@ -8,7 +13,14 @@ import type {
 import {
   normalizeBagItemCategory,
   normalizeBagStatus,
-} from "../utils/valisesHelpers";
+} from "../utils/valisesNormalization";
+import {
+  computeItemBreakdown,
+  normalizeVariant,
+  type TrousseauVariant,
+} from "../utils/trousseauVariants";
+
+export type { TrousseauVariant };
 
 export const FARHATI_STORE_KEY = "farhati_app_store_v1";
 
@@ -20,16 +32,644 @@ export type StoreTrousseauCategory =
   | "linge_literie"
   | "maison_decor";
 
+export type TrousseauItemStatus = "a_acheter" | "achete" | "reserve";
+
+export interface TrousseauCategoryDef {
+  id: string;
+  label: string;
+  legacyCategory: StoreTrousseauCategory;
+  imageKey: string;
+  isBedding?: boolean;
+  isCustom?: boolean;
+  isRenamed?: boolean;
+}
+
+export interface TrousseauBeddingMeasures {
+  bedSize: string;
+  mattressSize: string;
+}
+
 export interface StoreTrousseauItem {
   id: string;
   name: string;
   category: StoreTrousseauCategory;
+  categoryId?: string;
   quantity: number;
+  recommendedQty?: number;
+  ownedQty?: number;
   priceDA: number;
+  estimatedPriceDA?: number;
+  actualPriceDA?: number;
   purchased: boolean;
+  status?: TrousseauItemStatus;
+  color?: string;
+  colorHex?: string;
+  size?: string;
+  description?: string;
+  variants?: TrousseauVariant[];
+  imageUrl?: string;
   notes?: string;
   createdAt: string;
 }
+
+export const DEFAULT_TROUSSEAU_CATEGORIES: TrousseauCategoryDef[] = [
+  {
+    id: "vetements_robes",
+    label: "Vêtements & Robes",
+    legacyCategory: "tenues",
+    imageKey: "vetements_robes",
+  },
+  {
+    id: "tenues_traditionnelles",
+    label: "Tenues Traditionnelles",
+    legacyCategory: "tenues",
+    imageKey: "tenues_traditionnelles",
+  },
+  {
+    id: "hijabs_accessoires",
+    label: "Hijabs & Accessoires",
+    legacyCategory: "bijoux",
+    imageKey: "hijabs_accessoires",
+  },
+  {
+    id: "chaussures_sacs",
+    label: "Chaussures & Sacs",
+    legacyCategory: "chaussures_sacs",
+    imageKey: "chaussures_sacs",
+  },
+  {
+    id: "ma_literie",
+    label: "Ma Literie",
+    legacyCategory: "linge_literie",
+    imageKey: "ma_literie",
+    isBedding: true,
+  },
+  {
+    id: "bain_linge",
+    label: "Bain & Linge",
+    legacyCategory: "linge_literie",
+    imageKey: "bain_linge",
+  },
+  {
+    id: "beaute_soins",
+    label: "Beauté & Soins",
+    legacyCategory: "beaute",
+    imageKey: "beaute_soins",
+  },
+  {
+    id: "vaisselle_cuisine",
+    label: "Vaisselle & Cuisine",
+    legacyCategory: "maison_decor",
+    imageKey: "vaisselle_cuisine",
+  },
+  {
+    id: "maison_decoration",
+    label: "Maison & Décoration",
+    legacyCategory: "maison_decor",
+    imageKey: "maison_decoration",
+  },
+  {
+    id: "organisation_rangement",
+    label: "Organisation & Rangement",
+    legacyCategory: "maison_decor",
+    imageKey: "organisation_rangement",
+  },
+];
+
+export const INITIAL_TROUSSEAU_ITEMS: StoreTrousseauItem[] = [
+  // 1. Vêtements & Robes
+  {
+    id: "tr-init-1",
+    name: "Robe quotidienne",
+    category: "tenues",
+    categoryId: "vetements_robes",
+    quantity: 3,
+    recommendedQty: 3,
+    ownedQty: 1,
+    priceDA: 3300,
+    estimatedPriceDA: 3300,
+    actualPriceDA: 3300,
+    purchased: false,
+    status: "a_acheter",
+    color: "Rose poudré",
+    colorHex: "#E8B4B8",
+    notes: "Modèle fluide et confortable pour la maison",
+    createdAt: "2026-04-10",
+  },
+  {
+    id: "tr-init-2",
+    name: "Robe élégante",
+    category: "tenues",
+    categoryId: "vetements_robes",
+    quantity: 2,
+    recommendedQty: 2,
+    ownedQty: 2,
+    priceDA: 7000,
+    estimatedPriceDA: 7500,
+    actualPriceDA: 7000,
+    purchased: true,
+    status: "achete",
+    color: "Vert sauge",
+    colorHex: "#6D8568",
+    notes: "Parfaite pour les occasions",
+    createdAt: "2026-04-11",
+  },
+  {
+    id: "tr-init-3",
+    name: "Abaya",
+    category: "tenues",
+    categoryId: "vetements_robes",
+    quantity: 2,
+    recommendedQty: 2,
+    ownedQty: 0,
+    priceDA: 6000,
+    estimatedPriceDA: 6000,
+    actualPriceDA: 0,
+    purchased: false,
+    status: "a_acheter",
+    color: "Noir perle",
+    colorHex: "#2B352C",
+    notes: "Coupe modeste brodée manches",
+    createdAt: "2026-04-12",
+  },
+  {
+    id: "tr-init-4",
+    name: "Ensemble de sortie",
+    category: "tenues",
+    categoryId: "vetements_robes",
+    quantity: 2,
+    recommendedQty: 2,
+    ownedQty: 1,
+    priceDA: 5500,
+    estimatedPriceDA: 5500,
+    actualPriceDA: 5200,
+    purchased: false,
+    status: "reserve",
+    color: "Beige doré",
+    colorHex: "#D4B996",
+    notes: "Réservé à la boutique d'Alger",
+    createdAt: "2026-04-13",
+  },
+  {
+    id: "tr-init-5",
+    name: "Tenue maison",
+    category: "tenues",
+    categoryId: "vetements_robes",
+    quantity: 3,
+    recommendedQty: 3,
+    ownedQty: 3,
+    priceDA: 2500,
+    estimatedPriceDA: 2800,
+    actualPriceDA: 2500,
+    purchased: true,
+    status: "achete",
+    color: "Lavande douce",
+    colorHex: "#B8B5D8",
+    notes: "Coton léger 3 pièces",
+    createdAt: "2026-04-14",
+  },
+  // 2. Hijabs & Accessoires
+  {
+    id: "tr-init-6",
+    name: "Hijab soie de Médine",
+    category: "bijoux",
+    categoryId: "hijabs_accessoires",
+    quantity: 3,
+    recommendedQty: 3,
+    ownedQty: 2,
+    priceDA: 1200,
+    estimatedPriceDA: 1200,
+    actualPriceDA: 1100,
+    purchased: false,
+    status: "a_acheter",
+    color: "Beige",
+    colorHex: "#E8DAC6",
+    variants: [
+      {
+        id: "var-init-6a",
+        quantity: 2,
+        color: "Beige",
+        colorHex: "#E8DAC6",
+        status: "achete",
+      },
+      {
+        id: "var-init-6b",
+        quantity: 1,
+        color: "Rose poudré",
+        colorHex: "#E8B4B8",
+        status: "a_acheter",
+      },
+    ],
+    notes: "Teintes neutres assorties aux tenues",
+    createdAt: "2026-04-15",
+  },
+  {
+    id: "tr-init-7",
+    name: "Broches & épingles perles",
+    category: "bijoux",
+    categoryId: "hijabs_accessoires",
+    quantity: 2,
+    recommendedQty: 2,
+    ownedQty: 2,
+    priceDA: 1800,
+    estimatedPriceDA: 2000,
+    actualPriceDA: 1800,
+    purchased: true,
+    status: "achete",
+    color: "Doré nacré",
+    colorHex: "#C9A35A",
+    notes: "Coffret aimanté anti-accroc",
+    createdAt: "2026-04-15",
+  },
+  {
+    id: "tr-init-8",
+    name: "Parure perles d'eau douce",
+    category: "bijoux",
+    categoryId: "hijabs_accessoires",
+    quantity: 1,
+    recommendedQty: 1,
+    ownedQty: 1,
+    priceDA: 18500,
+    estimatedPriceDA: 20000,
+    actualPriceDA: 18500,
+    purchased: true,
+    status: "achete",
+    color: "Ivoire & Or",
+    colorHex: "#DFC37E",
+    notes: "Pour les réceptions familiales",
+    createdAt: "2026-04-16",
+  },
+  // 3. Chaussures & Sacs
+  {
+    id: "tr-init-9",
+    name: "Escarpins ivoire perlés",
+    category: "chaussures_sacs",
+    categoryId: "chaussures_sacs",
+    quantity: 1,
+    recommendedQty: 1,
+    ownedQty: 1,
+    priceDA: 9500,
+    estimatedPriceDA: 10000,
+    actualPriceDA: 9500,
+    purchased: true,
+    status: "achete",
+    color: "Ivoire",
+    colorHex: "#F5EFE6",
+    notes: "Talon confortable 6 cm",
+    createdAt: "2026-04-16",
+  },
+  {
+    id: "tr-init-10",
+    name: "Pochette fermoir perles",
+    category: "chaussures_sacs",
+    categoryId: "chaussures_sacs",
+    quantity: 1,
+    recommendedQty: 1,
+    ownedQty: 0,
+    priceDA: 6500,
+    estimatedPriceDA: 6500,
+    actualPriceDA: 0,
+    purchased: false,
+    status: "reserve",
+    color: "Beige rosé",
+    colorHex: "#E8CFCB",
+    notes: "Assortie aux escarpins",
+    createdAt: "2026-04-17",
+  },
+  {
+    id: "tr-init-11",
+    name: "Sac à main quotidien",
+    category: "chaussures_sacs",
+    categoryId: "chaussures_sacs",
+    quantity: 2,
+    recommendedQty: 2,
+    ownedQty: 1,
+    priceDA: 7800,
+    estimatedPriceDA: 8000,
+    actualPriceDA: 7800,
+    purchased: false,
+    status: "a_acheter",
+    color: "Camel",
+    colorHex: "#C49A6C",
+    notes: "Format moyen structuré",
+    createdAt: "2026-04-17",
+  },
+  // 4. Beauté & Soins
+  {
+    id: "tr-init-12",
+    name: "Eau de parfum florale",
+    category: "beaute",
+    categoryId: "beaute_soins",
+    quantity: 2,
+    recommendedQty: 2,
+    ownedQty: 2,
+    priceDA: 12000,
+    estimatedPriceDA: 12500,
+    actualPriceDA: 12000,
+    purchased: true,
+    status: "achete",
+    color: "Cristal doré",
+    colorHex: "#E9D9B5",
+    notes: "Notes jasmin et rose blanche",
+    createdAt: "2026-04-18",
+  },
+  {
+    id: "tr-init-13",
+    name: "Coffret soins visage & corps",
+    category: "beaute",
+    categoryId: "beaute_soins",
+    quantity: 1,
+    recommendedQty: 1,
+    ownedQty: 0,
+    priceDA: 8500,
+    estimatedPriceDA: 8500,
+    actualPriceDA: 0,
+    purchased: false,
+    status: "a_acheter",
+    color: "Rose tendre",
+    colorHex: "#F2C9CF",
+    notes: "Hydratation et éclat doux",
+    createdAt: "2026-04-18",
+  },
+  {
+    id: "tr-init-14",
+    name: "Trousse maquillage naturelle",
+    category: "beaute",
+    categoryId: "beaute_soins",
+    quantity: 1,
+    recommendedQty: 1,
+    ownedQty: 1,
+    priceDA: 11000,
+    estimatedPriceDA: 12000,
+    actualPriceDA: 11000,
+    purchased: true,
+    status: "achete",
+    color: "Nude rosé",
+    colorHex: "#D9A89C",
+    notes: "Teintes douces pour tous les jours",
+    createdAt: "2026-04-19",
+  },
+  // 5. Ma Literie
+  {
+    id: "tr-init-15",
+    name: "Parure de lit",
+    category: "linge_literie",
+    categoryId: "ma_literie",
+    quantity: 2,
+    recommendedQty: 2,
+    ownedQty: 2,
+    priceDA: 14500,
+    estimatedPriceDA: 15000,
+    actualPriceDA: 14500,
+    purchased: true,
+    status: "achete",
+    color: "Blanc",
+    colorHex: "#FAF8F4",
+    notes: "Satin de coton 200 × 160 cm",
+    createdAt: "2026-04-19",
+  },
+  {
+    id: "tr-init-16",
+    name: "Draps",
+    category: "linge_literie",
+    categoryId: "ma_literie",
+    quantity: 2,
+    recommendedQty: 2,
+    ownedQty: 0,
+    priceDA: 4500,
+    estimatedPriceDA: 4500,
+    actualPriceDA: 0,
+    purchased: false,
+    status: "a_acheter",
+    color: "Beige",
+    colorHex: "#E6D7C3",
+    notes: "Coton peigné doux avec housse",
+    createdAt: "2026-04-20",
+  },
+  {
+    id: "tr-init-17",
+    name: "Couette",
+    category: "linge_literie",
+    categoryId: "ma_literie",
+    quantity: 1,
+    recommendedQty: 1,
+    ownedQty: 0,
+    priceDA: 11000,
+    estimatedPriceDA: 11000,
+    actualPriceDA: 0,
+    purchased: false,
+    status: "a_acheter",
+    color: "Crème",
+    colorHex: "#F5ECE0",
+    notes: "Chaude et légère quatre saisons",
+    createdAt: "2026-04-20",
+  },
+  {
+    id: "tr-init-18",
+    name: "Oreillers",
+    category: "linge_literie",
+    categoryId: "ma_literie",
+    quantity: 2,
+    recommendedQty: 2,
+    ownedQty: 2,
+    priceDA: 3500,
+    estimatedPriceDA: 3800,
+    actualPriceDA: 3500,
+    purchased: true,
+    status: "achete",
+    color: "Blanc",
+    colorHex: "#FFFFFF",
+    notes: "Confort ergonomique mi-ferme",
+    createdAt: "2026-04-21",
+  },
+  {
+    id: "tr-init-19",
+    name: "Taies d'oreiller",
+    category: "linge_literie",
+    categoryId: "ma_literie",
+    quantity: 4,
+    recommendedQty: 4,
+    ownedQty: 2,
+    priceDA: 1200,
+    estimatedPriceDA: 1200,
+    actualPriceDA: 1200,
+    purchased: false,
+    status: "reserve",
+    color: "Ivoire brodé",
+    colorHex: "#F3EADF",
+    notes: "Bordure dentelle fine",
+    createdAt: "2026-04-21",
+  },
+  {
+    id: "tr-init-20",
+    name: "Couverture",
+    category: "linge_literie",
+    categoryId: "ma_literie",
+    quantity: 1,
+    recommendedQty: 1,
+    ownedQty: 0,
+    priceDA: 7500,
+    estimatedPriceDA: 7500,
+    actualPriceDA: 0,
+    purchased: false,
+    status: "a_acheter",
+    color: "Taupe doux",
+    colorHex: "#C7B8A5",
+    notes: "Plaid doux pour la chambre",
+    createdAt: "2026-04-22",
+  },
+  // 6. Bain & Linge
+  {
+    id: "tr-init-21",
+    name: "Lot serviettes brodées",
+    category: "linge_literie",
+    categoryId: "bain_linge",
+    quantity: 2,
+    recommendedQty: 2,
+    ownedQty: 2,
+    priceDA: 6500,
+    estimatedPriceDA: 7000,
+    actualPriceDA: 6500,
+    purchased: true,
+    status: "achete",
+    color: "Sauge & Ivoire",
+    colorHex: "#7A9175",
+    notes: "Coton épais 6 pièces",
+    createdAt: "2026-04-22",
+  },
+  // 7. Vaisselle & Cuisine
+  {
+    id: "tr-init-22",
+    name: "Service de table grès crème",
+    category: "maison_decor",
+    categoryId: "vaisselle_cuisine",
+    quantity: 1,
+    recommendedQty: 1,
+    ownedQty: 0,
+    priceDA: 18000,
+    estimatedPriceDA: 18000,
+    actualPriceDA: 0,
+    purchased: false,
+    status: "a_acheter",
+    color: "Grès crème",
+    colorHex: "#EDE2D2",
+    notes: "18 pièces pour recevoir",
+    createdAt: "2026-04-23",
+  },
+  // 8. Maison & Décoration
+  {
+    id: "tr-init-23",
+    name: "Vase céramique & bougeoirs",
+    category: "maison_decor",
+    categoryId: "maison_decoration",
+    quantity: 1,
+    recommendedQty: 1,
+    ownedQty: 1,
+    priceDA: 6800,
+    estimatedPriceDA: 7200,
+    actualPriceDA: 6800,
+    purchased: true,
+    status: "achete",
+    color: "Laiton & Crème",
+    colorHex: "#C9A35A",
+    notes: "Style épuré pour le salon",
+    createdAt: "2026-04-23",
+  },
+  {
+    id: "tr-init-24",
+    name: "Miroir doré & plateau déco",
+    category: "maison_decor",
+    categoryId: "maison_decoration",
+    quantity: 1,
+    recommendedQty: 1,
+    ownedQty: 0,
+    priceDA: 9200,
+    estimatedPriceDA: 9200,
+    actualPriceDA: 0,
+    purchased: false,
+    status: "a_acheter",
+    color: "Or doux",
+    colorHex: "#DFC37E",
+    notes: "Pour la coiffeuse",
+    createdAt: "2026-04-24",
+  },
+  // 9. Tenues Traditionnelles
+  {
+    id: "tr-init-25",
+    name: "Karakou algérois brodé fetla",
+    category: "tenues",
+    categoryId: "tenues_traditionnelles",
+    quantity: 1,
+    recommendedQty: 1,
+    ownedQty: 0,
+    priceDA: 0,
+    estimatedPriceDA: 0,
+    actualPriceDA: 0,
+    purchased: false,
+    status: "reserve",
+    color: "Vert sauge",
+    colorHex: "#7A9175",
+    size: "M",
+    description: "Veste en velours brodée main avec sarouel chelqa assorti.",
+    notes: "Essayage prévu avec la couturière",
+    createdAt: "2026-04-25",
+  },
+  {
+    id: "tr-init-26",
+    name: "Caftan & Blouza cérémonies",
+    category: "tenues",
+    categoryId: "tenues_traditionnelles",
+    quantity: 2,
+    recommendedQty: 2,
+    ownedQty: 1,
+    priceDA: 0,
+    estimatedPriceDA: 0,
+    actualPriceDA: 0,
+    purchased: false,
+    status: "a_acheter",
+    color: "Ivoire",
+    colorHex: "#FAF8F4",
+    variants: [
+      {
+        id: "var-init-26a",
+        quantity: 1,
+        color: "Ivoire",
+        colorHex: "#FAF8F4",
+        size: "M",
+        status: "achete",
+      },
+      {
+        id: "var-init-26b",
+        quantity: 1,
+        color: "Doré",
+        colorHex: "#C9A35A",
+        size: "M",
+        status: "a_acheter",
+      },
+    ],
+    notes: "Pour la Tasdira et les visites familiales",
+    createdAt: "2026-04-25",
+  },
+  // 10. Organisation & Rangement
+  {
+    id: "tr-init-27",
+    name: "Coffrets de rangement satinés",
+    category: "maison_decor",
+    categoryId: "organisation_rangement",
+    quantity: 3,
+    recommendedQty: 3,
+    ownedQty: 3,
+    priceDA: 0,
+    estimatedPriceDA: 0,
+    actualPriceDA: 0,
+    purchased: true,
+    status: "achete",
+    color: "Beige",
+    colorHex: "#E6D7C3",
+    notes: "Pour organiser hijabs, bijoux et tenues",
+    createdAt: "2026-04-26",
+  },
+];
 
 export type StoreBudgetCategory =
   | "trousseau"
@@ -70,6 +710,28 @@ export interface StoreBudgetState {
   categoryCaps?: Partial<Record<StoreBudgetCategory, number>>;
 }
 
+export type AIChatMode = "general" | "morphology" | "skincare";
+
+export interface StoreAIChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  photo?: string;
+  mode?: AIChatMode;
+  createdAt: string;
+}
+
+export interface StoreAISkinProfile {
+  skinType: string;
+  needs: string[];
+}
+
+export interface AIDraftRequest {
+  text: string;
+  mode?: AIChatMode;
+  autoSend?: boolean;
+}
+
 export type StoreTaskCategory =
   | "trousseau"
   | "salle"
@@ -103,28 +765,6 @@ export interface StoreEventItem {
   reminderEnabled?: boolean;
 }
 
-export type AIChatMode = "general" | "morphology" | "skincare";
-
-export interface StoreAIChatMessage {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  photo?: string;
-  mode?: AIChatMode;
-  createdAt: string;
-}
-
-export interface StoreAISkinProfile {
-  skinType: string;
-  needs: string[];
-}
-
-export interface AIDraftRequest {
-  text: string;
-  mode?: AIChatMode;
-  autoSend?: boolean;
-}
-
 export interface StoreNoteItem {
   id: string;
   title: string;
@@ -132,6 +772,15 @@ export interface StoreNoteItem {
   category: string;
   photo?: string;
   updatedAt: string;
+}
+
+export interface StoreProfile {
+  brideName: string;
+  city: string;
+  weddingDate: string;
+  language: Language;
+  notificationsEnabled?: boolean;
+  avatar?: string;
 }
 
 export type GuestCategory =
@@ -204,12 +853,18 @@ export interface StoreBagContainer {
   updatedAt: string;
 }
 
-export interface StoreProfile {
-  brideName: string;
-  city: string;
-  weddingDate: string;
-  language: Language;
-  avatar?: string;
+export interface StoreJourJStep {
+  id: string;
+  time: string;
+  title: string;
+  responsible: string;
+  done: boolean;
+}
+
+export interface StoreJourJKitItem {
+  id: string;
+  label: string;
+  packed: boolean;
 }
 
 export interface StoreAccount {
@@ -246,18 +901,37 @@ export interface StoreNotificationsState {
   settings: StoreNotificationSettings;
 }
 
+export const DEFAULT_NOTIFICATION_STATE: StoreNotificationsState = {
+  readIds: [],
+  settings: {
+    enabled: true,
+    remindDayBefore: true,
+    remindSameDay: true,
+    reminderTime: "09:00",
+  },
+};
+
 export interface FarhatiStoreData {
   trousseau: StoreTrousseauItem[];
+  trousseauCategories: TrousseauCategoryDef[];
+  trousseauBudgetDA: number;
+  beddingMeasures: TrousseauBeddingMeasures;
+  trousseauInitialized: boolean;
+  trousseauCategoriesInitialized?: boolean;
   budget: StoreBudgetState;
   taches: StoreTaskItem[];
   evenements: StoreEventItem[];
   notes: StoreNoteItem[];
+  inspirations: InspirationItem[];
+  notifications: AppNotification[];
+  notificationState: StoreNotificationsState;
   invites: StoreGuestItem[];
   tables: StoreGuestTable[];
   valises: StoreBagContainer[];
-  favoriteInspirationIds: string[];
+  jourJTimeline: StoreJourJStep[];
+  jourJKit: StoreJourJKitItem[];
+  marketplaceSavedIds: string[];
   profil: StoreProfile;
-  notifications: StoreNotificationsState;
   accounts: StoreAccount[];
   session: StoreSession | null;
   aiMessages?: StoreAIChatMessage[];
@@ -305,7 +979,18 @@ export interface FarhatiStoreContextValue {
     patch: Partial<Omit<StoreTrousseauItem, "id">>
   ) => void;
   toggleTrousseauPurchased: (id: string) => void;
+  updateTrousseauVariantStatus: (
+    itemId: string,
+    variantId: string,
+    status: TrousseauItemStatus
+  ) => void;
   deleteTrousseauItem: (id: string) => void;
+  addTrousseauCategory: (label: string) => TrousseauCategoryDef;
+  renameTrousseauCategory: (categoryId: string, label: string) => void;
+  deleteTrousseauCategory: (categoryId: string) => void;
+  moveTrousseauCategory: (categoryId: string, direction: "up" | "down") => void;
+  setTrousseauBudgetDA: (amountDA: number) => void;
+  updateBeddingMeasures: (measures: TrousseauBeddingMeasures) => void;
   // Budget
   setTotalBudgetDA: (amountDA: number) => void;
   addBudgetExpense: (expense: Omit<StoreBudgetExpense, "id">) => void;
@@ -355,7 +1040,20 @@ export interface FarhatiStoreContextValue {
   addNote: (note: Omit<StoreNoteItem, "id" | "updatedAt">) => StoreNoteItem;
   updateNote: (id: string, patch: Partial<Omit<StoreNoteItem, "id">>) => void;
   deleteNote: (id: string) => void;
-  // Invités & Tables
+  // Inspirations
+  toggleInspirationSaved: (id: string) => void;
+  addInspiration: (item: Omit<InspirationItem, "id">) => void;
+  // Notifications
+  toggleNotificationRead: (id: string) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: (ids?: string[]) => void;
+  markGentleReminderShown: (dateKey: string) => void;
+  updateNotificationSettings: (
+    patch: Partial<StoreNotificationSettings>
+  ) => void;
+  addNotification: (n: Omit<AppNotification, "id">) => void;
+  deleteNotification: (id: string) => void;
+  // Invités & Tables (Module GitHub original)
   activeGuestId: string | null;
   setActiveGuestId: (id: string | null) => void;
   getTableOccupiedSeats: (tableId: string, excludeGuestId?: string) => number;
@@ -380,7 +1078,7 @@ export interface FarhatiStoreContextValue {
     guestId: string,
     tableId: string
   ) => { ok: true } | { ok: false; error: string };
-  // Mes valises & cartons
+  // Mes valises & cartons (Module GitHub original)
   activeBagId: string | null;
   setActiveBagId: (id: string | null) => void;
   getNextBagCodeNumber: (type: BagContainerType) => string;
@@ -410,15 +1108,16 @@ export interface FarhatiStoreContextValue {
     patch: Partial<Omit<StoreBagArticle, "id">>
   ) => void;
   deleteBagArticle: (bagId: string, articleId: string) => void;
+  // Mode Jour J
+  toggleJourJStep: (id: string) => void;
+  addJourJStep: (step: Omit<StoreJourJStep, "id">) => void;
+  deleteJourJStep: (id: string) => void;
+  toggleJourJKitItem: (id: string) => void;
+  addJourJKitItem: (label: string) => void;
+  // Marketplace
+  toggleMarketplaceSaved: (vendorId: string) => void;
   // Profil
   updateProfile: (patch: Partial<StoreProfile>) => void;
-  // Notifications
-  markNotificationRead: (id: string) => void;
-  markAllNotificationsRead: (ids: string[]) => void;
-  markGentleReminderShown: (dateKey: string) => void;
-  updateNotificationSettings: (
-    patch: Partial<StoreNotificationSettings>
-  ) => void;
   // Authentification & Session
   registerAccount: (
     input: Omit<StoreAccount, "id" | "createdAt">
@@ -428,6 +1127,7 @@ export interface FarhatiStoreContextValue {
     password: string,
     rememberMe: boolean
   ) => { ok: true; session: StoreSession } | { ok: false; error: string };
+  syncExternalSession: (session: StoreSession | null) => void;
   updateAccountInfo: (input: {
     name: string;
     email: string;
@@ -441,8 +1141,62 @@ export interface FarhatiStoreContextValue {
   resetStore: () => void;
 }
 
+export const DEFAULT_JOUR_J_TIMELINE: StoreJourJStep[] = [
+  {
+    id: "jj-1",
+    time: "08:30",
+    title: "Petit-déjeuner calme & préparation du trousseau",
+    responsible: "Mariée & Maman",
+    done: false,
+  },
+  {
+    id: "jj-2",
+    time: "10:00",
+    title: "Coiffure, hijab & mise en beauté",
+    responsible: "Maquilleuse & Coiffeuse",
+    done: false,
+  },
+  {
+    id: "jj-3",
+    time: "13:30",
+    title: "Séance photos des détails & famille",
+    responsible: "Photographe",
+    done: false,
+  },
+  {
+    id: "jj-4",
+    time: "16:30",
+    title: "Arrivée à la salle & accueil des invités",
+    responsible: "Équipe salle & Témoins",
+    done: false,
+  },
+  {
+    id: "jj-5",
+    time: "18:00",
+    title: "Entrée en robe blanche & Tasdira",
+    responsible: "Mariée & Neggafa",
+    done: false,
+  },
+];
+
+export const DEFAULT_JOUR_J_KIT: StoreJourJKitItem[] = [
+  { id: "kit-1", label: "Épingles à nourrice, fil & aiguille ivoire", packed: true },
+  { id: "kit-2", label: "Poudre matifiante, rouge à lèvres & parfum", packed: true },
+  { id: "kit-3", label: "Pansements confort pour talons", packed: false },
+  { id: "kit-4", label: "Mouchoirs, eau & collation légère", packed: false },
+  { id: "kit-5", label: "Batterie externe & numéros des prestataires", packed: true },
+];
+
 export const EMPTY_FARHATI_STORE: FarhatiStoreData = {
-  trousseau: [],
+  trousseau: INITIAL_TROUSSEAU_ITEMS,
+  trousseauCategories: DEFAULT_TROUSSEAU_CATEGORIES,
+  trousseauBudgetDA: 250000,
+  beddingMeasures: {
+    bedSize: "200 × 160 cm",
+    mattressSize: "200 × 160 cm",
+  },
+  trousseauInitialized: true,
+  trousseauCategoriesInitialized: true,
   budget: {
     totalBudgetDA: 0,
     expenses: [],
@@ -452,26 +1206,21 @@ export const EMPTY_FARHATI_STORE: FarhatiStoreData = {
   taches: [],
   evenements: [],
   notes: [],
+  inspirations: INITIAL_FARHATI_STATE.inspirations,
+  notifications: INITIAL_FARHATI_STATE.notifications,
+  notificationState: DEFAULT_NOTIFICATION_STATE,
   invites: [],
   tables: [],
   valises: [],
-  favoriteInspirationIds: [],
+  jourJTimeline: DEFAULT_JOUR_J_TIMELINE,
+  jourJKit: DEFAULT_JOUR_J_KIT,
+  marketplaceSavedIds: [],
   profil: {
     brideName: "",
     city: "",
     weddingDate: "",
     language: "fr",
-    avatar: "",
-  },
-  notifications: {
-    readIds: [],
-    lastGentleReminderDate: "",
-    settings: {
-      enabled: true,
-      remindDayBefore: true,
-      remindSameDay: true,
-      reminderTime: "09:00",
-    },
+    notificationsEnabled: true,
   },
   accounts: [],
   session: null,
@@ -486,13 +1235,162 @@ export function formatDA(amount: number): string {
   return `${new Intl.NumberFormat("fr-DZ").format(safe)} DA`;
 }
 
+const LEGACY_TO_CATEGORY_ID: Record<StoreTrousseauCategory, string> = {
+  tenues: "vetements_robes",
+  chaussures_sacs: "chaussures_sacs",
+  bijoux: "hijabs_accessoires",
+  beaute: "beaute_soins",
+  linge_literie: "ma_literie",
+  maison_decor: "maison_decoration",
+};
+
+function mapLegacyCategoryId(
+  catId: string | undefined,
+  itemName: string,
+  legacyCategory: StoreTrousseauCategory
+): string {
+  if (catId === "maison") {
+    const lower = itemName.toLowerCase();
+    if (
+      lower.includes("serviette") ||
+      lower.includes("bain") ||
+      lower.includes("peignoir")
+    ) {
+      return "bain_linge";
+    }
+    if (
+      lower.includes("service") ||
+      lower.includes("assiette") ||
+      lower.includes("vaisselle") ||
+      lower.includes("cuisine")
+    ) {
+      return "vaisselle_cuisine";
+    }
+    return "maison_decoration";
+  }
+  if (catId === "decoration") {
+    return "maison_decoration";
+  }
+  return catId || LEGACY_TO_CATEGORY_ID[legacyCategory] || "vetements_robes";
+}
+
+function normalizeTrousseauItem(raw: StoreTrousseauItem): StoreTrousseauItem {
+  const normalizedVariants =
+    Array.isArray(raw.variants) && raw.variants.length > 0
+      ? raw.variants.map((v) => normalizeVariant(v))
+      : undefined;
+
+  const breakdown = computeItemBreakdown({
+    quantity: raw.quantity,
+    recommendedQty: raw.recommendedQty,
+    ownedQty: raw.ownedQty,
+    status: raw.status,
+    purchased: raw.purchased,
+    variants: normalizedVariants,
+  });
+
+  const estimatedPriceDA = Math.max(
+    0,
+    raw.estimatedPriceDA ?? raw.priceDA ?? 0
+  );
+  const actualPriceDA = Math.max(
+    0,
+    raw.actualPriceDA ?? (breakdown.purchased ? raw.priceDA ?? 0 : 0)
+  );
+
+  const primaryVariant = normalizedVariants?.[0];
+
+  return {
+    ...raw,
+    categoryId:
+      raw.categoryId || LEGACY_TO_CATEGORY_ID[raw.category] || "vetements_robes",
+    quantity: breakdown.totalQty,
+    recommendedQty: breakdown.totalQty,
+    ownedQty: breakdown.acheteQty,
+    estimatedPriceDA,
+    actualPriceDA,
+    priceDA: actualPriceDA > 0 ? actualPriceDA : estimatedPriceDA,
+    purchased: breakdown.purchased,
+    status: breakdown.status,
+    color: primaryVariant?.color || raw.color,
+    colorHex: primaryVariant?.colorHex || raw.colorHex,
+    size: primaryVariant?.size || raw.size,
+    variants: normalizedVariants,
+  };
+}
+
 function loadStoreFromStorage(): FarhatiStoreData {
   try {
     const raw = localStorage.getItem(FARHATI_STORE_KEY);
     if (!raw) return EMPTY_FARHATI_STORE;
     const parsed = JSON.parse(raw) as Partial<FarhatiStoreData>;
+
+    const rawTrousseau = Array.isArray(parsed.trousseau)
+      ? parsed.trousseau
+      : [];
+    const shouldSeedInitial =
+      !parsed.trousseauInitialized && rawTrousseau.length === 0;
+
+    const existingCats = Array.isArray(parsed.trousseauCategories)
+      ? parsed.trousseauCategories
+      : [];
+    const hasMigratedAlgerianCats =
+      Boolean(parsed.trousseauCategoriesInitialized) ||
+      existingCats.some((c) => c?.id === "tenues_traditionnelles");
+
+    let mergedCats: TrousseauCategoryDef[];
+    if (hasMigratedAlgerianCats && existingCats.length > 0) {
+      mergedCats = existingCats.filter(
+        (cat) => cat && typeof cat.id === "string" && typeof cat.label === "string"
+      );
+    } else {
+      mergedCats = [...DEFAULT_TROUSSEAU_CATEGORIES];
+      for (const cat of existingCats) {
+        if (
+          cat &&
+          typeof cat.id === "string" &&
+          cat.isCustom &&
+          !mergedCats.some((c) => c.id === cat.id)
+        ) {
+          mergedCats.push(cat);
+        }
+      }
+    }
+
+    const trousseau = shouldSeedInitial
+      ? INITIAL_TROUSSEAU_ITEMS
+      : rawTrousseau.map((rawItem) => {
+          const mappedCategoryId = hasMigratedAlgerianCats
+            ? rawItem.categoryId
+            : mapLegacyCategoryId(
+                rawItem.categoryId,
+                rawItem.name || "",
+                rawItem.category
+              );
+          return normalizeTrousseauItem({
+            ...rawItem,
+            categoryId: mappedCategoryId,
+          });
+        });
+
     return {
-      trousseau: Array.isArray(parsed.trousseau) ? parsed.trousseau : [],
+      trousseau,
+      trousseauCategories: mergedCats,
+      trousseauCategoriesInitialized: true,
+      trousseauBudgetDA:
+        typeof parsed.trousseauBudgetDA === "number" &&
+        Number.isFinite(parsed.trousseauBudgetDA)
+          ? Math.max(0, parsed.trousseauBudgetDA)
+          : EMPTY_FARHATI_STORE.trousseauBudgetDA,
+      beddingMeasures: {
+        bedSize:
+          parsed.beddingMeasures?.bedSize ||
+          EMPTY_FARHATI_STORE.beddingMeasures.bedSize,
+        mattressSize:
+          parsed.beddingMeasures?.mattressSize ||
+          EMPTY_FARHATI_STORE.beddingMeasures.mattressSize,
+      },
+      trousseauInitialized: true,
       budget: {
         totalBudgetDA:
           typeof parsed.budget?.totalBudgetDA === "number" &&
@@ -514,6 +1412,22 @@ function loadStoreFromStorage(): FarhatiStoreData {
       taches: Array.isArray(parsed.taches) ? parsed.taches : [],
       evenements: Array.isArray(parsed.evenements) ? parsed.evenements : [],
       notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+      inspirations: Array.isArray(parsed.inspirations)
+        ? parsed.inspirations
+        : EMPTY_FARHATI_STORE.inspirations,
+      notifications: Array.isArray(parsed.notifications)
+        ? parsed.notifications
+        : EMPTY_FARHATI_STORE.notifications,
+      notificationState: {
+        readIds: Array.isArray(parsed.notificationState?.readIds)
+          ? parsed.notificationState.readIds
+          : [],
+        lastGentleReminderDate: parsed.notificationState?.lastGentleReminderDate,
+        settings: {
+          ...DEFAULT_NOTIFICATION_STATE.settings,
+          ...(parsed.notificationState?.settings || {}),
+        },
+      },
       invites: Array.isArray(parsed.invites) ? parsed.invites : [],
       tables: Array.isArray(parsed.tables)
         ? parsed.tables.map((t) => ({
@@ -534,29 +1448,18 @@ function loadStoreFromStorage(): FarhatiStoreData {
               : [],
           }))
         : [],
-      favoriteInspirationIds: Array.isArray(parsed.favoriteInspirationIds)
-        ? parsed.favoriteInspirationIds.filter(
-            (id): id is string => typeof id === "string"
-          )
+      jourJTimeline: Array.isArray(parsed.jourJTimeline)
+        ? parsed.jourJTimeline
+        : EMPTY_FARHATI_STORE.jourJTimeline,
+      jourJKit: Array.isArray(parsed.jourJKit)
+        ? parsed.jourJKit
+        : EMPTY_FARHATI_STORE.jourJKit,
+      marketplaceSavedIds: Array.isArray(parsed.marketplaceSavedIds)
+        ? parsed.marketplaceSavedIds
         : [],
       profil: {
         ...EMPTY_FARHATI_STORE.profil,
         ...(parsed.profil || {}),
-      },
-      notifications: {
-        readIds: Array.isArray(parsed.notifications?.readIds)
-          ? parsed.notifications.readIds.filter(
-              (id): id is string => typeof id === "string"
-            )
-          : [],
-        lastGentleReminderDate:
-          typeof parsed.notifications?.lastGentleReminderDate === "string"
-            ? parsed.notifications.lastGentleReminderDate
-            : "",
-        settings: {
-          ...EMPTY_FARHATI_STORE.notifications.settings,
-          ...(parsed.notifications?.settings || {}),
-        },
       },
       accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
       session:
@@ -614,7 +1517,7 @@ export function FarhatiStoreProvider({
   const stats = useMemo<FarhatiComputedStats>(() => {
     const trousseauTotalItems = data.trousseau.length;
     const trousseauPurchasedCount = data.trousseau.filter(
-      (item) => item.purchased
+      (item) => item.purchased || item.status === "achete"
     ).length;
     const trousseauPercent =
       trousseauTotalItems > 0
@@ -622,12 +1525,15 @@ export function FarhatiStoreProvider({
         : 0;
 
     const trousseauSpentDA = data.trousseau
-      .filter((item) => item.purchased)
-      .reduce(
-        (sum, item) =>
-          sum + Math.max(0, item.priceDA) * Math.max(1, item.quantity),
-        0
-      );
+      .filter((item) => item.purchased || item.status === "achete")
+      .reduce((sum, item) => {
+        const unitActual =
+          item.actualPriceDA && item.actualPriceDA > 0
+            ? item.actualPriceDA
+            : Math.max(0, item.priceDA);
+        const qty = Math.max(1, item.ownedQty || item.quantity || 1);
+        return sum + unitActual * qty;
+      }, 0);
 
     const expensesSpentDA = data.budget.expenses
       .filter((exp) => exp.paid)
@@ -654,12 +1560,8 @@ export function FarhatiStoreProvider({
     if (trousseauTotalItems > 0) activePillars.push(trousseauPercent);
     if (tasksTotalCount > 0) activePillars.push(tasksPercent);
     if (totalBudgetDA > 0) {
+      // Budget readiness rises when spending stays planned within total budget
       activePillars.push(totalSpentDA > 0 ? Math.min(100, budgetUsedPercent) : 0);
-    } else if (data.budget.expenses.length > 0) {
-      const paidCount = data.budget.expenses.filter((exp) => exp.paid).length;
-      activePillars.push(
-        Math.round((paidCount / data.budget.expenses.length) * 100)
-      );
     }
 
     const overallPreparationPercent =
@@ -705,7 +1607,7 @@ export function FarhatiStoreProvider({
       valisesToPrepareCount: data.valises.filter(
         (v) => normalizeBagStatus(v.status) === "en_preparation"
       ).length,
-      favoriteInspirationsCount: data.favoriteInspirationIds.length,
+      favoriteInspirationsCount: data.inspirations.filter((i) => i.saved).length,
       overallPreparationPercent,
     };
   }, [data]);
@@ -715,35 +1617,154 @@ export function FarhatiStoreProvider({
       data,
       stats,
       addTrousseauItem: (item) =>
-        setData((prev) => ({
-          ...prev,
-          trousseau: [
-            {
-              ...item,
-              id: `tr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-              createdAt: new Date().toISOString().slice(0, 10),
-            },
-            ...prev.trousseau,
-          ],
-        })),
+        setData((prev) => {
+          const normalized = normalizeTrousseauItem({
+            ...item,
+            id: `tr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            createdAt: new Date().toISOString().slice(0, 10),
+          });
+          return {
+            ...prev,
+            trousseauInitialized: true,
+  trousseauCategoriesInitialized: true,
+            trousseau: [normalized, ...prev.trousseau],
+          };
+        }),
       updateTrousseauItem: (id, patch) =>
         setData((prev) => ({
           ...prev,
-          trousseau: prev.trousseau.map((item) =>
-            item.id === id ? { ...item, ...patch } : item
-          ),
+          trousseau: prev.trousseau.map((item) => {
+            if (item.id !== id) return item;
+            const merged = { ...item, ...patch };
+            if (patch.status !== undefined) {
+              merged.purchased = patch.status === "achete";
+            } else if (patch.purchased !== undefined) {
+              merged.status = patch.purchased ? "achete" : "a_acheter";
+            }
+            return normalizeTrousseauItem(merged);
+          }),
         })),
       toggleTrousseauPurchased: (id) =>
         setData((prev) => ({
           ...prev,
-          trousseau: prev.trousseau.map((item) =>
-            item.id === id ? { ...item, purchased: !item.purchased } : item
-          ),
+          trousseau: prev.trousseau.map((item) => {
+            if (item.id !== id) return item;
+            const nextPurchased = !item.purchased;
+            const nextStatus: TrousseauItemStatus = nextPurchased
+              ? "achete"
+              : "a_acheter";
+            if (Array.isArray(item.variants) && item.variants.length > 0) {
+              return normalizeTrousseauItem({
+                ...item,
+                status: nextStatus,
+                purchased: nextPurchased,
+                variants: item.variants.map((v) => ({
+                  ...v,
+                  status: nextStatus,
+                })),
+              });
+            }
+            const recommendedQty = Math.max(
+              1,
+              item.recommendedQty ?? item.quantity ?? 1
+            );
+            return normalizeTrousseauItem({
+              ...item,
+              purchased: nextPurchased,
+              status: nextStatus,
+              ownedQty: nextPurchased ? recommendedQty : 0,
+            });
+          }),
+        })),
+      updateTrousseauVariantStatus: (itemId, variantId, status) =>
+        setData((prev) => ({
+          ...prev,
+          trousseau: prev.trousseau.map((item) => {
+            if (item.id !== itemId || !Array.isArray(item.variants)) {
+              return item;
+            }
+            const nextVariants = item.variants.map((v) =>
+              v.id === variantId ? { ...v, status } : v
+            );
+            return normalizeTrousseauItem({
+              ...item,
+              variants: nextVariants,
+            });
+          }),
         })),
       deleteTrousseauItem: (id) =>
         setData((prev) => ({
           ...prev,
           trousseau: prev.trousseau.filter((item) => item.id !== id),
+        })),
+      addTrousseauCategory: (label) => {
+        const cleanLabel = label.trim();
+        const slug = cleanLabel
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_|_$/g, "");
+        const newCat: TrousseauCategoryDef = {
+          id: `custom_${slug || "cat"}_${Date.now().toString(36)}`,
+          label: cleanLabel,
+          legacyCategory: "maison_decor",
+          imageKey: "custom",
+          isCustom: true,
+        };
+        setData((prev) => ({
+          ...prev,
+          trousseauCategoriesInitialized: true,
+          trousseauCategories: [...prev.trousseauCategories, newCat],
+        }));
+        return newCat;
+      },
+      renameTrousseauCategory: (categoryId, label) => {
+        const clean = label.trim();
+        if (!clean) return;
+        setData((prev) => ({
+          ...prev,
+          trousseauCategoriesInitialized: true,
+          trousseauCategories: prev.trousseauCategories.map((c) =>
+            c.id === categoryId ? { ...c, label: clean, isRenamed: true } : c
+          ),
+        }));
+      },
+      deleteTrousseauCategory: (categoryId) =>
+        setData((prev) => ({
+          ...prev,
+          trousseauCategoriesInitialized: true,
+          trousseauCategories: prev.trousseauCategories.filter(
+            (c) => c.id !== categoryId
+          ),
+          trousseau: prev.trousseau.filter(
+            (item) => item.categoryId !== categoryId
+          ),
+        })),
+      moveTrousseauCategory: (categoryId, direction) =>
+        setData((prev) => {
+          const list = [...prev.trousseauCategories];
+          const idx = list.findIndex((c) => c.id === categoryId);
+          if (idx === -1) return prev;
+          const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+          if (targetIdx < 0 || targetIdx >= list.length) return prev;
+          const [moved] = list.splice(idx, 1);
+          list.splice(targetIdx, 0, moved);
+          return {
+            ...prev,
+            trousseauCategoriesInitialized: true,
+            trousseauCategories: list,
+          };
+        }),
+      setTrousseauBudgetDA: (amountDA) =>
+        setData((prev) => ({
+          ...prev,
+          trousseauBudgetDA: Math.max(0, amountDA),
+        })),
+      updateBeddingMeasures: (measures) =>
+        setData((prev) => ({
+          ...prev,
+          beddingMeasures: measures,
         })),
       setTotalBudgetDA: (amountDA) =>
         setData((prev) => ({
@@ -1000,9 +2021,9 @@ export function FarhatiStoreProvider({
         setData((prev) => ({
           ...prev,
           taches: prev.taches.filter((task) => task.id !== id),
-          notifications: {
-            ...prev.notifications,
-            readIds: prev.notifications.readIds.filter(
+          notificationState: {
+            ...prev.notificationState,
+            readIds: prev.notificationState.readIds.filter(
               (readId) =>
                 !readId.startsWith(`task-overdue-${id}-`) &&
                 !readId.startsWith(`task-today-${id}-`) &&
@@ -1060,6 +2081,106 @@ export function FarhatiStoreProvider({
         setData((prev) => ({
           ...prev,
           notes: prev.notes.filter((n) => n.id !== id),
+        })),
+      toggleInspirationSaved: (id) =>
+        setData((prev) => ({
+          ...prev,
+          inspirations: prev.inspirations.map((item) =>
+            item.id === id ? { ...item, saved: !item.saved } : item
+          ),
+        })),
+      addInspiration: (item) =>
+        setData((prev) => ({
+          ...prev,
+          inspirations: [
+            {
+              ...item,
+              id: `in-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            },
+            ...prev.inspirations,
+          ],
+        })),
+      toggleNotificationRead: (id) =>
+        setData((prev) => ({
+          ...prev,
+          notifications: prev.notifications.map((nf) =>
+            nf.id === id ? { ...nf, read: !nf.read } : nf
+          ),
+        })),
+      markNotificationRead: (id) =>
+        setData((prev) => {
+          if (prev.notificationState.readIds.includes(id)) return prev;
+          return {
+            ...prev,
+            notificationState: {
+              ...prev.notificationState,
+              readIds: [...prev.notificationState.readIds, id],
+            },
+          };
+        }),
+      markAllNotificationsRead: (ids) =>
+        setData((prev) => {
+          if (Array.isArray(ids)) {
+            if (ids.length === 0) return prev;
+            const nextSet = new Set([...prev.notificationState.readIds, ...ids]);
+            if (nextSet.size === prev.notificationState.readIds.length) {
+              return prev;
+            }
+            return {
+              ...prev,
+              notificationState: {
+                ...prev.notificationState,
+                readIds: Array.from(nextSet),
+              },
+            };
+          }
+          return {
+            ...prev,
+            notifications: prev.notifications.map((nf) => ({
+              ...nf,
+              read: true,
+            })),
+          };
+        }),
+      markGentleReminderShown: (dateKey) =>
+        setData((prev) => {
+          if (prev.notificationState.lastGentleReminderDate === dateKey) {
+            return prev;
+          }
+          return {
+            ...prev,
+            notificationState: {
+              ...prev.notificationState,
+              lastGentleReminderDate: dateKey,
+            },
+          };
+        }),
+      updateNotificationSettings: (patch) =>
+        setData((prev) => ({
+          ...prev,
+          notificationState: {
+            ...prev.notificationState,
+            settings: {
+              ...prev.notificationState.settings,
+              ...patch,
+            },
+          },
+        })),
+      addNotification: (n) =>
+        setData((prev) => ({
+          ...prev,
+          notifications: [
+            {
+              ...n,
+              id: `nf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            },
+            ...prev.notifications,
+          ],
+        })),
+      deleteNotification: (id) =>
+        setData((prev) => ({
+          ...prev,
+          notifications: prev.notifications.filter((nf) => nf.id !== id),
         })),
       activeGuestId,
       setActiveGuestId,
@@ -1497,6 +2618,61 @@ export function FarhatiStoreProvider({
           ),
         }));
       },
+      toggleJourJStep: (id) =>
+        setData((prev) => ({
+          ...prev,
+          jourJTimeline: prev.jourJTimeline.map((step) =>
+            step.id === id ? { ...step, done: !step.done } : step
+          ),
+        })),
+      addJourJStep: (step) =>
+        setData((prev) => ({
+          ...prev,
+          jourJTimeline: [
+            ...prev.jourJTimeline,
+            {
+              ...step,
+              id: `jj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            },
+          ].sort((a, b) => a.time.localeCompare(b.time)),
+        })),
+      deleteJourJStep: (id) =>
+        setData((prev) => ({
+          ...prev,
+          jourJTimeline: prev.jourJTimeline.filter((s) => s.id !== id),
+        })),
+      toggleJourJKitItem: (id) =>
+        setData((prev) => ({
+          ...prev,
+          jourJKit: prev.jourJKit.map((item) =>
+            item.id === id ? { ...item, packed: !item.packed } : item
+          ),
+        })),
+      addJourJKitItem: (label) => {
+        const clean = label.trim();
+        if (!clean) return;
+        setData((prev) => ({
+          ...prev,
+          jourJKit: [
+            ...prev.jourJKit,
+            {
+              id: `kit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              label: clean,
+              packed: false,
+            },
+          ],
+        }));
+      },
+      toggleMarketplaceSaved: (vendorId) =>
+        setData((prev) => {
+          const exists = prev.marketplaceSavedIds.includes(vendorId);
+          return {
+            ...prev,
+            marketplaceSavedIds: exists
+              ? prev.marketplaceSavedIds.filter((id) => id !== vendorId)
+              : [...prev.marketplaceSavedIds, vendorId],
+          };
+        }),
       updateProfile: (patch) =>
         setData((prev) => ({
           ...prev,
@@ -1509,54 +2685,6 @@ export function FarhatiStoreProvider({
                     : acc
                 )
               : prev.accounts,
-        })),
-      markNotificationRead: (id) =>
-        setData((prev) => {
-          if (prev.notifications.readIds.includes(id)) return prev;
-          return {
-            ...prev,
-            notifications: {
-              ...prev.notifications,
-              readIds: [...prev.notifications.readIds, id],
-            },
-          };
-        }),
-      markAllNotificationsRead: (ids) =>
-        setData((prev) => {
-          if (ids.length === 0) return prev;
-          const nextSet = new Set([...prev.notifications.readIds, ...ids]);
-          if (nextSet.size === prev.notifications.readIds.length) return prev;
-          return {
-            ...prev,
-            notifications: {
-              ...prev.notifications,
-              readIds: Array.from(nextSet),
-            },
-          };
-        }),
-      markGentleReminderShown: (dateKey) =>
-        setData((prev) => {
-          if (prev.notifications.lastGentleReminderDate === dateKey) {
-            return prev;
-          }
-          return {
-            ...prev,
-            notifications: {
-              ...prev.notifications,
-              lastGentleReminderDate: dateKey,
-            },
-          };
-        }),
-      updateNotificationSettings: (patch) =>
-        setData((prev) => ({
-          ...prev,
-          notifications: {
-            ...prev.notifications,
-            settings: {
-              ...prev.notifications.settings,
-              ...patch,
-            },
-          },
         })),
       registerAccount: (input) => {
         const cleanEmail = (input.email || input.emailOrPhone).trim().toLowerCase();
@@ -1597,7 +2725,6 @@ export function FarhatiStoreProvider({
             brideName: account.name,
             city: prev.profil.city || account.city || "",
             weddingDate: account.weddingDate || prev.profil.weddingDate || "",
-            avatar: account.avatar || "",
           },
         }));
         return { ok: true, account };
@@ -1631,13 +2758,25 @@ export function FarhatiStoreProvider({
           session,
           profil: {
             ...prev.profil,
-            brideName: matched.name,
-            weddingDate: matched.weddingDate || "",
-            avatar: matched.avatar || "",
+            brideName: prev.profil.brideName || matched.name,
+            weddingDate: prev.profil.weddingDate || matched.weddingDate || "",
           },
         }));
         return { ok: true, session };
       },
+      syncExternalSession: (session) =>
+        setData((prev) => {
+          if (
+            prev.session?.accountId === session?.accountId &&
+            prev.session?.name === session?.name
+          ) {
+            return prev;
+          }
+          return {
+            ...prev,
+            session,
+          };
+        }),
       updateAccountInfo: (input) => {
         if (!data.session) {
           return { ok: false, error: "Aucune session active" };
@@ -1678,8 +2817,34 @@ export function FarhatiStoreProvider({
         const currentAccount = data.accounts.find(
           (acc) => acc.id === data.session?.accountId
         );
+        const wantsPasswordChange =
+          !!input.currentPassword || !!input.newPassword;
+
         if (!currentAccount) {
-          return { ok: false, error: "Compte introuvable" };
+          if (wantsPasswordChange) {
+            return {
+              ok: false,
+              error:
+                "La modification du mot de passe s'effectue via « Mot de passe oublié » pour ce compte.",
+              field: "currentPassword",
+            };
+          }
+          setData((prev) => ({
+            ...prev,
+            session: prev.session
+              ? {
+                  ...prev.session,
+                  name: cleanName,
+                  emailOrPhone: cleanEmail,
+                }
+              : null,
+            profil: {
+              ...prev.profil,
+              brideName: cleanName,
+              weddingDate: cleanWeddingDate,
+            },
+          }));
+          return { ok: true };
         }
 
         const emailInUse = data.accounts.some(
@@ -1696,8 +2861,6 @@ export function FarhatiStoreProvider({
         }
 
         let nextPassword = currentAccount.password;
-        const wantsPasswordChange =
-          !!input.currentPassword || !!input.newPassword;
         if (wantsPasswordChange) {
           if (!input.currentPassword) {
             return {

@@ -13,8 +13,14 @@ import type {
   BagItemCategory,
   StoreBagContainer,
 } from "../store/farhatiStore";
+import {
+  normalizeBagItemCategory,
+  normalizeBagStatus,
+  type TwoBagStatus,
+} from "./valisesNormalization";
 
-export type TwoBagStatus = "en_preparation" | "prete";
+export { normalizeBagItemCategory, normalizeBagStatus };
+export type { TwoBagStatus };
 
 export const BAG_STATUS_OPTIONS: {
   id: TwoBagStatus;
@@ -105,28 +111,6 @@ export const BAG_ITEM_CATEGORY_OPTIONS: BagCategoryOption[] = [
   },
 ];
 
-export function normalizeBagItemCategory(
-  raw?: string | null
-): BagItemCategory {
-  switch (raw) {
-    case "robe":
-    case "pyjama":
-    case "foulard":
-    case "chaussures":
-    case "beaute":
-    case "parfums":
-    case "maquillage":
-    case "bijoux":
-    case "sacs_accessoires":
-    case "autre":
-      return raw;
-    case "linge":
-      return "beaute";
-    default:
-      return "autre";
-  }
-}
-
 export function getBagCategoryMeta(
   category?: BagItemCategory | string | null
 ): BagCategoryOption {
@@ -135,15 +119,6 @@ export function getBagCategoryMeta(
     BAG_ITEM_CATEGORY_OPTIONS.find((item) => item.id === normalized) ||
     BAG_ITEM_CATEGORY_OPTIONS[BAG_ITEM_CATEGORY_OPTIONS.length - 1]
   );
-}
-
-export function normalizeBagStatus(
-  status?: BagContainerStatus | string | null
-): TwoBagStatus {
-  if (status === "prete" || status === "transportee") {
-    return "prete";
-  }
-  return "en_preparation";
 }
 
 export function getBagStatusMeta(status?: BagContainerStatus | string | null) {
@@ -159,4 +134,45 @@ export function getBagTotalArticlesCount(container: StoreBagContainer): number {
     (sum, item) => sum + Math.max(1, Math.floor(item.quantity || 1)),
     0
   );
+}
+
+export function resizeBagImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Impossible de lire l'image."));
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) {
+        reject(new Error("Image vide."));
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => reject(new Error("Format d'image invalide."));
+      img.onload = () => {
+        const maxDim = 600;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.84));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
 }

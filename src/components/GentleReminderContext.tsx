@@ -9,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import { type RouteId, useNavigation } from "../routes";
+import { useCollaboration } from "../store/collaborationContext";
 import { useFarhatiStore } from "../store/farhatiStore";
 import {
   computeDailyGentleReminder,
@@ -42,7 +43,13 @@ const PRE_AUTH_ROUTES = new Set<RouteId>([
   "commencer",
   "connexion",
   "mot-de-passe-oublie",
+  "lien-envoye",
+  "creation-mot-de-passe",
   "reinitialisation",
+  "verification-email",
+  "verification-telephone",
+  "confirmation-compte",
+  "rejoindre-espace",
   "inscription",
 ]);
 
@@ -56,16 +63,21 @@ export function GentleReminderProvider({
   children: React.ReactNode;
 }) {
   const { data, markGentleReminderShown } = useFarhatiStore();
+  const { user: collabUser } = useCollaboration();
   const { currentRoute, navigate } = useNavigation();
 
   const [activeReminder, setActiveReminder] =
     useState<ActiveGentleReminder | null>(null);
   const hasShownOnOpeningRef = useRef(false);
 
-  // Trigger once per app opening once user is authenticated inside the app
+  // Trigger once per app opening once user is authenticated inside the app (Mariée only)
   useEffect(() => {
-    if (!data.session) {
+    if (!data.session && !collabUser) {
       hasShownOnOpeningRef.current = false;
+      return;
+    }
+
+    if (collabUser?.profileType === "MEMBRE") {
       return;
     }
 
@@ -83,7 +95,7 @@ export function GentleReminderProvider({
       setActiveReminder({ message, isExample: false });
       markGentleReminderShown(getTodayLocalKey());
     }
-  }, [currentRoute.id, data, markGentleReminderShown]);
+  }, [collabUser, currentRoute.id, data, markGentleReminderShown]);
 
   const showGentleReminder = useCallback(
     (options: { message: string; isExample?: boolean }) => {
@@ -97,7 +109,7 @@ export function GentleReminderProvider({
 
   const triggerTaskReminderIfEligible = useCallback(
     (task: { title: string; dueDate: string; completed: boolean }) => {
-      if (!data.notifications.settings.enabled) return;
+      if (!data.notificationState.settings.enabled) return;
       if (task.completed) return;
       if (!isDateStringToday(task.dueDate)) return;
 
@@ -107,7 +119,7 @@ export function GentleReminderProvider({
         isExample: false,
       });
     },
-    [data.notifications.settings.enabled]
+    [data.notificationState.settings.enabled]
   );
 
   const clearTaskReminder = useCallback((title: string) => {

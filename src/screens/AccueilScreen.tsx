@@ -17,6 +17,7 @@ import farhatiAiRobot from "../assets/images/farhati_ai_robot_1796846154818.jpg"
 import farhatiBrideHero from "../assets/images/farhati_bride_hero_1796331756252.jpg";
 import { FloralDecor } from "../components/FloralDecor";
 import type { RouteId, RouteScreenProps } from "../routes";
+import { useCollaboration } from "../store/collaborationContext";
 import { useFarhatiStore } from "../store/farhatiStore";
 import { computeNotifications } from "../utils/notifications";
 
@@ -67,12 +68,14 @@ function parseSortableDueDate(raw: string): number {
 
 export function AccueilScreen({ navigate }: RouteScreenProps) {
   const { data, stats } = useFarhatiStore();
+  const { user: collabUser, sessionRestoring } = useCollaboration();
+  const isAuthenticated = Boolean(data.session || collabUser);
 
   useEffect(() => {
-    if (!data.session) {
+    if (!sessionRestoring && !isAuthenticated) {
       navigate("connexion");
     }
-  }, [data.session, navigate]);
+  }, [isAuthenticated, navigate, sessionRestoring]);
 
   const upcomingTasks = useMemo(() => {
     return [...data.taches]
@@ -88,14 +91,19 @@ export function AccueilScreen({ navigate }: RouteScreenProps) {
     return computeNotifications(data).filter((n) => !n.isRead).length;
   }, [data]);
 
-  if (!data.session) {
+  if (!isAuthenticated) {
     return null;
   }
 
   const activeAccount =
     data.accounts.find((acc) => acc.id === data.session?.accountId) || null;
   const profileAvatar = data.profil.avatar || activeAccount?.avatar || "";
-  const rawName = (data.session.name || data.profil.brideName || "").trim();
+  const rawName = (
+    data.session?.name ||
+    collabUser?.name ||
+    data.profil.brideName ||
+    ""
+  ).trim();
   const firstName = rawName ? rawName.split(/\s+/)[0] : "";
 
   const percent = Math.max(0, Math.min(100, stats.overallPreparationPercent));

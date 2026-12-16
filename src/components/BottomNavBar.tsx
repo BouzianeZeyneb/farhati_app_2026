@@ -1,15 +1,17 @@
 import React from "react";
 import {
-  Bot,
-  CalendarCheck,
   Home,
-  LayoutGrid,
+  MoreHorizontal,
+  ShoppingBag,
+  Sparkles,
+  Users,
 } from "lucide-react";
 
 export type BottomNavTabId =
   | "accueil"
   | "trousseau"
   | "farhati-ai"
+  | "collaboration"
   | "plus";
 
 export interface BottomNavItem {
@@ -20,24 +22,35 @@ export interface BottomNavItem {
 
 export const BOTTOM_NAV_ITEMS: BottomNavItem[] = [
   { id: "accueil", label: "Accueil", icon: Home },
-  { id: "trousseau", label: "Trousseau", icon: CalendarCheck },
-  { id: "farhati-ai", label: "IA", icon: Bot },
-  { id: "plus", label: "Plus", icon: LayoutGrid },
+  { id: "trousseau", label: "Trousseau", icon: ShoppingBag },
+  { id: "farhati-ai", label: "IA", icon: Sparkles },
+  { id: "plus", label: "Plus", icon: MoreHorizontal },
+];
+
+export const MEMBER_BOTTOM_NAV_ITEMS: BottomNavItem[] = [
+  { id: "accueil", label: "Accueil", icon: Home },
+  { id: "trousseau", label: "Trousseau", icon: ShoppingBag },
+  { id: "collaboration", label: "Collaboration", icon: Users },
+  { id: "plus", label: "Plus", icon: MoreHorizontal },
 ];
 
 export function BottomNavBar({
   activeTab,
   onSelectTab,
+  mode = "bride",
 }: {
   activeTab: BottomNavTabId;
   onSelectTab: (tab: BottomNavTabId) => void;
+  mode?: "bride" | "member";
 }) {
+  const items = mode === "member" ? MEMBER_BOTTOM_NAV_ITEMS : BOTTOM_NAV_ITEMS;
+
   return (
     <nav
       aria-label="Navigation principale"
-      className="relative z-20 w-full bg-[var(--farhati-cream)]/95 backdrop-blur-md border-t border-[var(--farhati-card-border)] px-3 py-1.5 grid grid-cols-4 items-center shrink-0"
+      className="w-full bg-[var(--farhati-cream)]/95 backdrop-blur-md border-t border-[var(--farhati-beige-border)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] sm:pb-2 grid grid-cols-4 items-center shrink-0 shadow-[0_-6px_20px_-14px_rgba(51,74,52,0.14)]"
     >
-      {BOTTOM_NAV_ITEMS.map((item) => {
+      {items.map((item) => {
         const Icon = item.icon;
         const isActive = activeTab === item.id;
 
@@ -47,22 +60,23 @@ export function BottomNavBar({
             type="button"
             onClick={() => onSelectTab(item.id)}
             aria-current={isActive ? "page" : undefined}
-            className={`min-h-[48px] py-1 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+            data-nav-tab={item.id}
+            className={`relative min-h-[52px] py-1 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
               isActive
                 ? "text-[var(--farhati-forest)] font-semibold"
                 : "text-[var(--farhati-ink-muted)] hover:text-[var(--farhati-forest)] font-medium"
             }`}
           >
             <span
-              className={`w-10 h-7 rounded-full flex items-center justify-center transition-colors ${
+              className={`w-11 h-7 rounded-full flex items-center justify-center transition-all ${
                 isActive
-                  ? "bg-[var(--farhati-forest)] text-[var(--farhati-on-primary)] shadow-xs"
+                  ? "bg-[var(--farhati-forest)] text-white shadow-xs ring-2 ring-[var(--farhati-champagne)]/35"
                   : "bg-transparent"
               }`}
             >
               <Icon className="w-[18px] h-[18px]" />
             </span>
-            <span className="text-[11px] leading-tight tracking-tight truncate max-w-full">
+            <span className="text-[10.5px] leading-tight tracking-tight whitespace-nowrap truncate max-w-full">
               {item.label}
             </span>
           </button>

@@ -10,9 +10,10 @@ export function MobileShell({
   showBottomNav = true,
   activeTab = "accueil",
   onSelectTab,
+  navMode = "bride",
   headerRight,
   shellBgClassName = "bg-[var(--farhati-ivory)]",
-  mainClassName = "relative flex-1 flex flex-col overflow-y-auto overflow-x-hidden px-4 py-5",
+  mainClassName,
   children,
 }: {
   title?: string;
@@ -22,18 +23,25 @@ export function MobileShell({
   showBottomNav?: boolean;
   activeTab?: BottomNavTabId;
   onSelectTab: (tab: BottomNavTabId) => void;
+  navMode?: "bride" | "member";
   headerRight?: React.ReactNode;
   shellBgClassName?: string;
   mainClassName?: string;
   children: React.ReactNode;
 }) {
+  const defaultMainClassName = `flex-1 overflow-y-auto px-4 py-5 ${
+    !showHeader ? "pt-[max(1.25rem,env(safe-area-inset-top,0px))] sm:pt-5" : ""
+  } ${
+    !showBottomNav ? "pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:pb-5" : ""
+  }`;
+
   return (
     <div className="min-h-[100dvh] w-full farhati-silk-bg flex items-center justify-center sm:py-4 sm:px-4">
       <div
-        className={`relative w-full h-[100dvh] sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] flex flex-col overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(45,66,42,0.20)] sm:border sm:border-[var(--farhati-card-border)] ${shellBgClassName}`}
+        className={`relative w-full min-h-[100dvh] sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] flex flex-col overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(45,66,42,0.20)] sm:border sm:border-[var(--farhati-beige-border)] ${shellBgClassName}`}
       >
         {showHeader && (
-          <header className="h-14 px-4 bg-[var(--farhati-cream)]/92 backdrop-blur-md border-b border-[var(--farhati-beige-border)] flex items-center justify-between gap-2 shrink-0">
+          <header className="min-h-14 pt-[env(safe-area-inset-top,0px)] sm:pt-0 px-4 bg-[var(--farhati-cream)]/92 backdrop-blur-md border-b border-[var(--farhati-beige-border)] flex items-center justify-between gap-2 shrink-0">
             <div className="w-10 flex items-center justify-start">
               {showBack && onBack && (
                 <button
@@ -57,10 +65,16 @@ export function MobileShell({
           </header>
         )}
 
-        <main className={mainClassName}>{children}</main>
+        <main className={mainClassName || defaultMainClassName}>
+          {children}
+        </main>
 
         {showBottomNav && (
-          <BottomNavBar activeTab={activeTab} onSelectTab={onSelectTab} />
+          <BottomNavBar
+            activeTab={activeTab}
+            onSelectTab={onSelectTab}
+            mode={navMode}
+          />
         )}
       </div>
     </div>

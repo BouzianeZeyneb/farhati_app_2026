@@ -101,7 +101,7 @@ function SettingToggleRow({
   );
 }
 
-export function NotificationsScreen({ navigate }: RouteScreenProps) {
+export function NotificationsScreen({ navigate, goBack }: RouteScreenProps) {
   const {
     data,
     markNotificationRead,
@@ -120,7 +120,7 @@ export function NotificationsScreen({ navigate }: RouteScreenProps) {
   );
 
   const unreadCount = unreadIds.length;
-  const { settings } = data.notifications;
+  const { settings } = data.notificationState;
 
   const handleCardClick = (item: GeneratedNotification) => {
     markNotificationRead(item.id);
@@ -136,20 +136,17 @@ export function NotificationsScreen({ navigate }: RouteScreenProps) {
   };
 
   return (
-    <main className="min-h-[100dvh] w-full farhati-silk-bg flex items-center justify-center sm:py-4 sm:px-4">
-      <section
-        aria-label="Notifications"
-        className="relative w-full h-[100dvh] sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(110,72,78,0.20)] sm:border sm:border-[var(--farhati-card-border)] farhati-blush-bg flex flex-col"
-      >
-        <FloralDecor variant="default" />
+    <div className="relative grow shrink-0 min-h-full flex flex-col justify-between pb-1">
+      <FloralDecor variant="blush-shell" />
 
-        {/* Header: Back to accueil | Title | Gear icon + Mark all read link */}
-        <header className="relative z-10 px-4 pt-3 pb-2 shrink-0 flex flex-col gap-1">
+      <div className="relative z-10 flex flex-col flex-1">
+        {/* Header: Back | Title | Gear icon + Mark all read link */}
+        <header className="relative z-10 pt-0.5 pb-2 shrink-0 flex flex-col gap-1">
           <div className="flex items-center justify-between">
             <button
               type="button"
-              onClick={() => navigate("accueil")}
-              aria-label="Retour à l'accueil"
+              onClick={goBack}
+              aria-label="Retour"
               className="w-11 h-11 -ml-1.5 rounded-full flex items-center justify-center text-[var(--farhati-ink)] hover:bg-white/60 transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-6 h-6" strokeWidth={1.9} />
@@ -192,7 +189,7 @@ export function NotificationsScreen({ navigate }: RouteScreenProps) {
         </header>
 
         {/* Scrollable Notifications Feed */}
-        <div className="relative z-10 flex-1 overflow-y-auto px-4 pt-1 pb-6">
+        <div className="relative z-10 flex-1 pt-1 pb-4">
           {notifications.length > 0 ? (
             <div className="flex flex-col gap-2.5">
               {notifications.map((item) => (
@@ -253,11 +250,11 @@ export function NotificationsScreen({ navigate }: RouteScreenProps) {
             role="dialog"
             aria-modal="true"
             aria-label="Réglages des notifications"
-            className="absolute inset-0 z-40 flex items-end sm:items-end justify-center bg-[#2B352C]/35 backdrop-blur-[2px]"
+            className="fixed inset-0 z-40 flex items-end justify-center bg-[#2B352C]/35 backdrop-blur-[2px]"
             onClick={() => setSettingsOpen(false)}
           >
             <div
-              className="w-full rounded-t-3xl bg-[#FFFDFB] border-t border-[var(--farhati-card-border)] px-5 pt-3.5 pb-6 shadow-[0_-18px_40px_-14px_rgba(45,66,42,0.25)]"
+              className="w-full max-w-[390px] rounded-t-3xl bg-[#FFFDFB] border-t border-[var(--farhati-card-border)] px-5 pt-3.5 pb-6 shadow-[0_-18px_40px_-14px_rgba(45,66,42,0.25)]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="w-10 h-1 rounded-full bg-[var(--farhati-card-border)] mx-auto mb-3.5" />
@@ -365,7 +362,7 @@ export function NotificationsScreen({ navigate }: RouteScreenProps) {
             </div>
           </div>
         )}
-      </section>
-    </main>
+      </div>
+    </div>
   );
 }
