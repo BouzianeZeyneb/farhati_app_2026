@@ -5,7 +5,10 @@ import {
   OWNER_FULL_PERMISSIONS,
   type PermissionKey,
 } from "../src/types/collaboration.ts";
-import { extractTokenFromInput } from "../src/store/collaborationContext.tsx";
+import {
+  extractTokenFromInput,
+  normalizeCollabUser,
+} from "../src/store/collaborationContext.tsx";
 
 const ALL_23_PERMISSION_KEYS: PermissionKey[] = [
   "viewTrousseau",
@@ -88,4 +91,29 @@ test("extractTokenFromInput parses raw tokens, query params, and hash URLs", () 
     "FARHATI-9K21"
   );
   assert.equal(extractTokenFromInput(""), "");
+});
+
+test("normalizeCollabUser safely handles undefined, missing profileType, and valid users", () => {
+  assert.equal(normalizeCollabUser(undefined), null);
+  assert.equal(normalizeCollabUser(null), null);
+  assert.equal(normalizeCollabUser({}), null);
+
+  const legacyUser = normalizeCollabUser({
+    id: "usr-123",
+    name: "Amina",
+    email: "amina@example.com",
+  });
+  assert.ok(legacyUser);
+  assert.equal(legacyUser.profileType, "MARIÉE");
+  assert.equal(legacyUser.emailOrPhone, "amina@example.com");
+
+  const memberUser = normalizeCollabUser({
+    id: "usr-456",
+    name: "Sara",
+    phone: "0550123456",
+    profileType: "MEMBRE",
+  });
+  assert.ok(memberUser);
+  assert.equal(memberUser.profileType, "MEMBRE");
+  assert.equal(memberUser.emailOrPhone, "0550123456");
 });

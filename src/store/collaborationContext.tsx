@@ -27,6 +27,7 @@ import type {
   TrousseauReactionType,
   VerificationChallenge,
 } from "../types/collaboration";
+import { apiUrl } from "../utils/apiConfig";
 import { useFarhatiStore } from "./farhatiStore";
 
 export type SelectedProfileChoice = "bride" | "member" | null;
@@ -340,6 +341,46 @@ export function extractTokenFromInput(rawInput: string): string {
   return trimmed;
 }
 
+export function normalizeCollabUser(raw: unknown): CollabUser | null {
+  if (!raw || typeof raw !== "object") return null;
+  const candidate = raw as Partial<CollabUser>;
+  if (typeof candidate.id !== "string" || !candidate.id.trim()) {
+    return null;
+  }
+  const profileType: ProfileType =
+    candidate.profileType === "MEMBRE" ? "MEMBRE" : "MARIÉE";
+  const email = typeof candidate.email === "string" ? candidate.email : undefined;
+  const phone = typeof candidate.phone === "string" ? candidate.phone : undefined;
+  const emailOrPhone =
+    typeof candidate.emailOrPhone === "string"
+      ? candidate.emailOrPhone
+      : email || phone || "";
+  return {
+    id: candidate.id,
+    name: typeof candidate.name === "string" ? candidate.name : "",
+    firstName:
+      typeof candidate.firstName === "string" ? candidate.firstName : undefined,
+    lastName:
+      typeof candidate.lastName === "string" ? candidate.lastName : undefined,
+    email,
+    phone,
+    emailOrPhone,
+    profileType,
+    accountStatus: candidate.accountStatus,
+    emailVerified: candidate.emailVerified,
+    phoneVerified: candidate.phoneVerified,
+    weddingDate:
+      typeof candidate.weddingDate === "string"
+        ? candidate.weddingDate
+        : undefined,
+    favorites: candidate.favorites,
+  };
+}
+
+function normalizeCollabSpaces(raw: unknown): CollabSpaceSummary[] {
+  return Array.isArray(raw) ? (raw as CollabSpaceSummary[]) : [];
+}
+
 export function CollaborationProvider({
   children,
 }: {
@@ -499,7 +540,7 @@ export function CollaborationProvider({
 
       let res: Response;
       try {
-        res = await fetch(url, {
+        res = await fetch(apiUrl(url), {
           ...options,
           headers,
           credentials: "include",
@@ -524,7 +565,27 @@ export function CollaborationProvider({
         throw new Error(unavailMsg);
       }
 
-      const data = await res.json().catch(() => ({}));
+      const rawText = await res.text().catch(() => "");
+      let data: Record<string, unknown> = {};
+      if (rawText.trim()) {
+        try {
+          const parsed: unknown = JSON.parse(rawText);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            data = parsed as Record<string, unknown>;
+          }
+        } catch {
+          if (res.ok) {
+            const invalidMsg =
+              "Le service FARHATI est indisponible ou a renvoyé une réponse invalide.";
+            if (trackSync) {
+              setSyncStatus("unavailable");
+              setSyncError(invalidMsg);
+            }
+            throw new Error(invalidMsg);
+          }
+        }
+      }
+
       if (!res.ok) {
         if (
           res.status === 401 &&
@@ -665,20 +726,29 @@ export function CollaborationProvider({
           spaces: CollabSpaceSummary[];
         }>("/api/collab/auth/me", {}, null, { silentAuth: true, trackSync: false });
         if (cancelled || authEpochRef.current !== startEpoch) return;
+        const normalizedUser = normalizeCollabUser(me?.user);
+        if (!me?.token || !normalizedUser) return;
+        const nextSpaces = normalizeCollabSpaces(me.spaces);
         setToken(me.token);
-        setUser(me.user);
-        setSpaces(me.spaces);
+        setUser(normalizedUser);
+        setSpaces(nextSpaces);
         setSelectedProfileType(
-          me.user.profileType === "MEMBRE" ? "member" : "bride"
+          normalizedUser.profileType === "MEMBRE" ? "member" : "bride"
         );
-        if (me.user.profileType === "MARIÉE") {
+        if (normalizedUser.profileType === "MARIÉE") {
           updateFarhatiProfile({
-            brideName: me.user.name,
-            weddingDate: me.user.weddingDate || farhatiData.profil.weddingDate,
+            brideName: normalizedUser.name,
+            weddingDate:
+              normalizedUser.weddingDate || farhatiData.profil.weddingDate,
           });
         }
-        if (me.spaces[0]) {
-          await loadSnapshot(me.spaces[0].id, me.token, me.user.id, me.spaces);
+        if (nextSpaces[0]) {
+          await loadSnapshot(
+            nextSpaces[0].id,
+            me.token,
+            normalizedUser.id,
+            nextSpaces
+          );
         } else {
           setSyncStatus("connected");
           setSyncError(null);
@@ -725,14 +795,17 @@ export function CollaborationProvider({
           user: CollabUser;
           spaces: CollabSpaceSummary[];
         }>("/api/collab/auth/me");
-        setUser(meRes.user);
-        setSpaces(meRes.spaces);
-        if (meRes.spaces[0]) {
+        const normalizedUser = normalizeCollabUser(meRes?.user);
+        if (!normalizedUser) return;
+        const nextSpaces = normalizeCollabSpaces(meRes.spaces);
+        setUser(normalizedUser);
+        setSpaces(nextSpaces);
+        if (nextSpaces[0]) {
           await loadSnapshot(
-            meRes.spaces[0].id,
+            nextSpaces[0].id,
             tokenRef.current,
-            meRes.user.id,
-            meRes.spaces
+            normalizedUser.id,
+            nextSpaces
           );
         } else {
           setSyncStatus("connected");
@@ -750,10 +823,14 @@ export function CollaborationProvider({
           `/api/collab/spaces/${encodeURIComponent(activeSpaceId)}`
         ),
       ]);
-      setUser(meRes.user);
-      setSpaces(meRes.spaces);
+      const normalizedUser = normalizeCollabUser(meRes?.user);
+      const nextSpaces = normalizeCollabSpaces(meRes?.spaces);
+      if (normalizedUser) {
+        setUser(normalizedUser);
+      }
+      setSpaces(nextSpaces);
       setSnapshot(snap);
-      markSynced(snap, meRes.spaces, meRes.user.id);
+      markSynced(snap, nextSpaces, normalizedUser?.id);
     } catch (err) {
       const msg =
         err instanceof Error
@@ -838,7 +915,7 @@ export function CollaborationProvider({
     const connectStream = async () => {
       try {
         const res = await fetch(
-          `/api/collab/spaces/${encodeURIComponent(activeSpaceId)}/stream`,
+          apiUrl(`/api/collab/spaces/${encodeURIComponent(activeSpaceId)}/stream`),
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -947,65 +1024,92 @@ export function CollaborationProvider({
           },
           null
         );
+        const normalizedUser = normalizeCollabUser(res?.user);
+        if (!res?.token || !normalizedUser) {
+          throw new Error(
+            "Réponse d'inscription invalide du serveur. Veuillez réessayer."
+          );
+        }
+        const nextSpaces = normalizeCollabSpaces(res.spaces);
+        const userIsBride = normalizedUser.profileType !== "MEMBRE";
+
         setToken(res.token);
-        setUser(res.user);
-        setSpaces(res.spaces);
+        setUser(normalizedUser);
+        setSpaces(nextSpaces);
         setPendingVerification(res.verification || null);
         setPasswordResetCompleted(false);
-        setSelectedProfileType(isBride ? "bride" : "member");
+        setSelectedProfileType(userIsBride ? "bride" : "member");
 
-        if (isBride) {
+        if (userIsBride) {
           updateFarhatiProfile({
-            brideName: res.user.name,
+            brideName: normalizedUser.name,
             weddingDate:
-              res.user.weddingDate ||
+              normalizedUser.weddingDate ||
               input.weddingDate ||
               farhatiData.profil.weddingDate,
           });
         }
 
-        if (isBride && res.spaces[0]) {
+        if (userIsBride && nextSpaces[0]) {
           // Seed shared workspace with existing bride items from Farhati store
-          const initRes = await apiFetch<{
-            snapshot: CollabSpaceSnapshot;
-            spaces: CollabSpaceSummary[];
-          }>(
-            "/api/collab/spaces/init",
-            {
-              method: "POST",
-              body: JSON.stringify({
-                weddingDate: input.weddingDate || farhatiData.profil.weddingDate,
-                tasks: farhatiData.taches.map((t) => ({
-                  title: t.title,
-                  dueDate: t.dueDate,
-                  category: t.category,
-                  completed: t.completed,
-                })),
-                trousseau: farhatiData.trousseau.slice(0, 20).map((item) => ({
-                  name: item.name,
-                  categoryLabel: item.category,
-                  quantity: item.quantity,
-                  priceDA: item.priceDA,
-                  purchased: item.purchased,
-                  notes: item.notes,
-                })),
-                planning: farhatiData.evenements.map((ev) => ({
-                  title: ev.title,
-                  date: ev.date,
-                  time: ev.time,
-                  location: ev.location,
-                  notes: ev.notes,
-                })),
-              }),
-            },
-            res.token
-          );
-          setSnapshot(initRes.snapshot);
-          setSpaces(initRes.spaces);
-          setActiveSpaceId(initRes.snapshot.space.id);
-          markSynced(initRes.snapshot, initRes.spaces, res.user.id);
-        } else if (res.spaces[0]) {
-          await loadSnapshot(res.spaces[0].id, res.token, res.user.id, res.spaces);
+          try {
+            const initRes = await apiFetch<{
+              snapshot: CollabSpaceSnapshot;
+              spaces: CollabSpaceSummary[];
+            }>(
+              "/api/collab/spaces/init",
+              {
+                method: "POST",
+                body: JSON.stringify({
+                  weddingDate: input.weddingDate || farhatiData.profil.weddingDate,
+                  tasks: farhatiData.taches.map((t) => ({
+                    title: t.title,
+                    dueDate: t.dueDate,
+                    category: t.category,
+                    completed: t.completed,
+                  })),
+                  trousseau: farhatiData.trousseau.slice(0, 20).map((item) => ({
+                    name: item.name,
+                    categoryLabel: item.category,
+                    quantity: item.quantity,
+                    priceDA: item.priceDA,
+                    purchased: item.purchased,
+                    notes: item.notes,
+                  })),
+                  planning: farhatiData.evenements.map((ev) => ({
+                    title: ev.title,
+                    date: ev.date,
+                    time: ev.time,
+                    location: ev.location,
+                    notes: ev.notes,
+                  })),
+                }),
+              },
+              res.token
+            );
+            const initSpaces = normalizeCollabSpaces(initRes?.spaces);
+            const finalSpaces = initSpaces.length > 0 ? initSpaces : nextSpaces;
+            if (initRes?.snapshot) {
+              setSnapshot(initRes.snapshot);
+              setSpaces(finalSpaces);
+              setActiveSpaceId(initRes.snapshot.space.id);
+              markSynced(initRes.snapshot, finalSpaces, normalizedUser.id);
+            }
+          } catch {
+            await loadSnapshot(
+              nextSpaces[0].id,
+              res.token,
+              normalizedUser.id,
+              nextSpaces
+            ).catch(() => undefined);
+          }
+        } else if (nextSpaces[0]) {
+          await loadSnapshot(
+            nextSpaces[0].id,
+            res.token,
+            normalizedUser.id,
+            nextSpaces
+          ).catch(() => undefined);
         } else {
           setSnapshot(null);
           setActiveSpaceId(null);
@@ -1065,23 +1169,36 @@ export function CollaborationProvider({
           },
           null
         );
+        const normalizedUser = normalizeCollabUser(res?.user);
+        if (!res?.token || !normalizedUser) {
+          throw new Error(
+            "Réponse de connexion invalide du serveur. Veuillez réessayer."
+          );
+        }
+        const nextSpaces = normalizeCollabSpaces(res.spaces);
         setToken(res.token);
-        setUser(res.user);
-        setSpaces(res.spaces);
+        setUser(normalizedUser);
+        setSpaces(nextSpaces);
         setPendingVerification(null);
         setPendingPasswordReset(null);
         setPasswordResetCompleted(false);
         setSelectedProfileType(
-          res.user.profileType === "MEMBRE" ? "member" : "bride"
+          normalizedUser.profileType === "MEMBRE" ? "member" : "bride"
         );
-        if (res.user.profileType === "MARIÉE") {
+        if (normalizedUser.profileType === "MARIÉE") {
           updateFarhatiProfile({
-            brideName: res.user.name,
-            weddingDate: res.user.weddingDate || farhatiData.profil.weddingDate,
+            brideName: normalizedUser.name,
+            weddingDate:
+              normalizedUser.weddingDate || farhatiData.profil.weddingDate,
           });
         }
-        if (res.spaces[0]) {
-          await loadSnapshot(res.spaces[0].id, res.token, res.user.id, res.spaces);
+        if (nextSpaces[0]) {
+          await loadSnapshot(
+            nextSpaces[0].id,
+            res.token,
+            normalizedUser.id,
+            nextSpaces
+          ).catch(() => undefined);
         } else {
           setSnapshot(null);
           setActiveSpaceId(null);
@@ -1089,7 +1206,7 @@ export function CollaborationProvider({
           setSyncError(null);
           setIsOfflineMode(false);
         }
-        return { ok: true, user: res.user, spaces: res.spaces };
+        return { ok: true, user: normalizedUser, spaces: nextSpaces };
       } catch (err) {
         setError(err instanceof Error ? err.message : "Échec de connexion.");
         return { ok: false };
@@ -1122,18 +1239,23 @@ export function CollaborationProvider({
           method: "POST",
           body: JSON.stringify({ channel, code, prepareSms }),
         });
-        setUser(res.user);
-        setSpaces(res.spaces);
-        if (res.nextVerification) {
+        const normalizedUser = normalizeCollabUser(res?.user);
+        if (normalizedUser) {
+          setUser(normalizedUser);
+        }
+        if (Array.isArray(res?.spaces)) {
+          setSpaces(res.spaces);
+        }
+        if (res?.nextVerification) {
           setPendingVerification(res.nextVerification);
           return {
             ok: true,
             nextChannel: res.nextVerification.channel,
-            user: res.user,
+            user: normalizedUser || undefined,
           };
         }
         setPendingVerification(null);
-        return { ok: true, user: res.user };
+        return { ok: true, user: normalizedUser || undefined };
       } catch (err) {
         setError(
           err instanceof Error
@@ -1304,10 +1426,13 @@ export function CollaborationProvider({
           })),
         }),
       });
-      setSnapshot(res.snapshot);
-      setSpaces(res.spaces);
-      setActiveSpaceId(res.snapshot.space.id);
-      markSynced(res.snapshot, res.spaces);
+      const nextSpaces = normalizeCollabSpaces(res?.spaces);
+      if (res?.snapshot) {
+        setSnapshot(res.snapshot);
+        setActiveSpaceId(res.snapshot.space.id);
+        markSynced(res.snapshot, nextSpaces);
+      }
+      setSpaces(nextSpaces);
       return true;
     } catch (err) {
       setError(
@@ -1340,12 +1465,15 @@ export function CollaborationProvider({
           method: "POST",
           body: JSON.stringify({ token: tok }),
         });
-        setSnapshot(res.snapshot);
-        setSpaces(res.spaces);
-        setActiveSpaceId(res.snapshot.space.id);
+        const nextSpaces = normalizeCollabSpaces(res?.spaces);
+        if (res?.snapshot) {
+          setSnapshot(res.snapshot);
+          setActiveSpaceId(res.snapshot.space.id);
+          markSynced(res.snapshot, nextSpaces);
+        }
+        setSpaces(nextSpaces);
         setPendingInviteToken(null);
         setInvitePreview(null);
-        markSynced(res.snapshot, res.spaces);
         return true;
       } catch (err) {
         setError(
@@ -1405,7 +1533,7 @@ export function CollaborationProvider({
           setSnapshot(res.snapshot);
           markSynced(res.snapshot, res.spaces);
         }
-        if (res.spaces) {
+        if (Array.isArray(res?.spaces)) {
           setSpaces(res.spaces);
         }
         return true;
@@ -1555,9 +1683,10 @@ export function CollaborationProvider({
         `/api/collab/spaces/${encodeURIComponent(activeSpaceId)}/leave`,
         { method: "POST" }
       );
-      setSpaces(res.spaces);
-      if (res.spaces[0]) {
-        await loadSnapshot(res.spaces[0].id);
+      const nextSpaces = normalizeCollabSpaces(res?.spaces);
+      setSpaces(nextSpaces);
+      if (nextSpaces[0]) {
+        await loadSnapshot(nextSpaces[0].id);
       } else {
         setActiveSpaceId(null);
         setSnapshot(null);
@@ -1897,10 +2026,19 @@ export function CollaborationProvider({
           method: "PATCH",
           body: JSON.stringify(input),
         });
-        setUser(res.user);
-        setSpaces(res.spaces);
-        if (activeSpaceId) {
-          await loadSnapshot(activeSpaceId, tokenRef.current, res.user.id, res.spaces);
+        const normalizedUser = normalizeCollabUser(res?.user);
+        if (normalizedUser) {
+          setUser(normalizedUser);
+        }
+        const nextSpaces = normalizeCollabSpaces(res?.spaces);
+        setSpaces(nextSpaces);
+        if (activeSpaceId && normalizedUser) {
+          await loadSnapshot(
+            activeSpaceId,
+            tokenRef.current,
+            normalizedUser.id,
+            nextSpaces
+          );
         }
         return true;
       } catch (err) {
@@ -1926,7 +2064,10 @@ export function CollaborationProvider({
           method: "POST",
           body: JSON.stringify({ kind, targetId }),
         });
-        setUser(res.user);
+        const normalizedUser = normalizeCollabUser(res?.user);
+        if (normalizedUser) {
+          setUser(normalizedUser);
+        }
         return true;
       } catch (err) {
         setError(

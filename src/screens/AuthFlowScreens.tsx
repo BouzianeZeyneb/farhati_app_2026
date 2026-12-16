@@ -697,6 +697,10 @@ export function CreatePasswordScreen({
   const [showConfirm, setShowConfirm] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
+
   const hasMinLen = newPassword.length >= 8;
   const hasUppercase = /[A-Z]/.test(newPassword);
   const hasDigit = /\d/.test(newPassword);
@@ -985,6 +989,10 @@ export function ForgotPasswordScreen({
   const { forgotPassword, loading, error, clearError } = useCollaboration();
   const [identifier, setIdentifier] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -71,6 +71,10 @@ export function InscriptionScreen({
   const isMember = selectedProfileType === "member";
 
   useEffect(() => {
+    clearError();
+  }, [clearError]);
+
+  useEffect(() => {
     if (!selectedProfileType) {
       navigate("commencer");
     }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Check, Eye, EyeOff, Heart, Lock, Mail } from "lucide-react";
 import { BienvenueCrownLogo } from "../components/BienvenueArtwork";
 import { FloralCorner } from "../components/FarhatiArtwork";
@@ -105,6 +105,10 @@ export function ConnexionScreen({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [socialNotice, setSocialNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSocialNotice(null);
@@ -125,7 +129,7 @@ export function ConnexionScreen({
       return;
     }
 
-    if (result.user.profileType === "MEMBRE") {
+    if (result.user?.profileType === "MEMBRE") {
       if (pendingInviteToken || !result.spaces || result.spaces.length === 0) {
         navigate("rejoindre-espace");
       } else {

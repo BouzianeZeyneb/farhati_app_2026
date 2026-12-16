@@ -5,7 +5,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
-import { createCollabRouter } from "./server/collabRoutes";
+import { createCollabRouter } from "./server/collabRoutes.ts";
 
 dotenv.config();
 
@@ -134,6 +134,29 @@ async function startServer() {
   const app = express();
   app.set("trust proxy", 1);
   app.use(express.json({ limit: "8mb" }));
+
+  // Allow cross-origin requests (e.g., Capacitor Android WebView or separate frontend host)
+  app.use("/api", (req: Request, res: Response, next) => {
+    const origin = req.headers.origin;
+    if (typeof origin === "string" && origin) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, X-Requested-With"
+      );
+      res.setHeader(
+        "Access-Control-Allow-Methods",
+        "GET, POST, PATCH, PUT, DELETE, OPTIONS"
+      );
+    }
+    if (req.method === "OPTIONS") {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
 
   app.post("/api/ai/recommendations", async (req: Request, res: Response) => {
     const ai = getGeminiClient();
