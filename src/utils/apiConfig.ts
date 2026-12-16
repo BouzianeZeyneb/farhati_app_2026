@@ -1,9 +1,14 @@
 /**
- * Optional backend base URL for Capacitor Android builds (e.g. https://api.example.com).
- * Empty string on web/dev so same-origin `/api/...` requests hit server.ts directly.
+ * Use the deployed FARHATI backend for production builds (including Capacitor APKs).
+ * Local development keeps same-origin requests so the local Express/Vite server handles /api.
+ * VITE_API_BASE_URL can override the production endpoint when deploying a separate backend.
  */
 export function apiUrl(path: string): string {
-  const base = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+  const configuredBase = (import.meta.env.VITE_API_BASE_URL || "").trim();
+  const productionBase = import.meta.env.PROD
+    ? "https://farhati-app-2026.onrender.com"
+    : "";
+  const base = (configuredBase || productionBase).replace(/\/+$/, "");
   if (!base) return path;
   return `${base}${path.startsWith("/") ? path : `/${path}`}`;
 }
