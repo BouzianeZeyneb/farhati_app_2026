@@ -23,12 +23,16 @@ interface ServerFarhatiBusiness {
   name: string;
   description: string;
   categories: string[];
+  priceDA?: number;
+  listingType?: "vente" | "location" | "service";
+  sellerName?: string;
   wilaya: string;
   commune?: string;
   address: string;
   lat: number;
   lng: number;
   phone: string;
+  whatsapp?: string;
   email?: string;
   website?: string;
   openingHours?: string;
@@ -38,12 +42,288 @@ interface ServerFarhatiBusiness {
   updatedAt: string;
 }
 
+function getInitialMarketplaceSeed(): ServerFarhatiBusiness[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: "farhati_seed_tlemcen_karakou_1",
+      ownerAccountId: "demo_seed",
+      name: "Karakou Tlemcénien Velours & Fetla Dorée",
+      description:
+        "Karakou traditionnel brodé à la main avec sarouel chelqa fluide. Exemple d'annonce pour tester la recherche et les filtres à Tlemcen.",
+      categories: ["karakou_caftan"],
+      priceDA: 28000,
+      listingType: "location",
+      sellerName: "Maison Exemple Tasdira · Tlemcen",
+      wilaya: "Tlemcen",
+      commune: "Tlemcen Centre",
+      address: "Boulevard Kiffane, Tlemcen",
+      lat: 34.8783,
+      lng: -1.315,
+      phone: "0550 00 01 01",
+      openingHours: "Sam-Jeu 09h30-18h30",
+      photos: ["/src/assets/images/farhati_ceremonial_dresses_1796311305236.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "farhati_seed_tlemcen_chedda_2",
+      ownerAccountId: "demo_seed",
+      name: "Chedda Tlemcénienne & Caftan Brodé (Location)",
+      description:
+        "Tenue complète Chedda de Tlemcen avec caftan satin et accessoires traditionnels. Annonce exemple.",
+      categories: ["karakou_caftan", "dresses_outfits"],
+      priceDA: 45000,
+      listingType: "location",
+      sellerName: "Atelier Exemple Mansourah · Tlemcen",
+      wilaya: "Tlemcen",
+      commune: "Mansourah",
+      address: "Cité Imama, Mansourah, Tlemcen",
+      lat: 34.8695,
+      lng: -1.3392,
+      phone: "0550 00 01 02",
+      openingHours: "Sam-Jeu 10h-19h",
+      photos: ["/src/assets/images/trousseau_hero_algerian.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "farhati_seed_tlemcen_robe_3",
+      ownerAccountId: "demo_seed",
+      name: "Robe de Mariée Modeste Manches Dentelle",
+      description:
+        "Robe blanche coupe A-line fluide avec voile assorti, disponible à la vente ou en location.",
+      categories: ["dresses_outfits"],
+      priceDA: 35000,
+      listingType: "vente",
+      sellerName: "Showroom Exemple · Tlemcen",
+      wilaya: "Tlemcen",
+      commune: "Chetouane",
+      address: "Route de Chetouane, Tlemcen",
+      lat: 34.9124,
+      lng: -1.2941,
+      phone: "0550 00 01 03",
+      openingHours: "Sam-Jeu 09h-18h",
+      photos: ["/src/assets/images/cat_robe_ceremonie.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "farhati_seed_tlemcen_bijoux_4",
+      ownerAccountId: "demo_seed",
+      name: "Parure Khit Errouh & Perles Traditionnelles",
+      description:
+        "Ensemble bijoux dorés plaqués or et perles fines pour accompagner karakou et caftan.",
+      categories: ["jewelry"],
+      priceDA: 12500,
+      listingType: "vente",
+      sellerName: "Bijouterie Exemple · Tlemcen",
+      wilaya: "Tlemcen",
+      commune: "Tlemcen Centre",
+      address: "Rue Belabbès, Tlemcen",
+      lat: 34.8805,
+      lng: -1.3125,
+      phone: "0550 00 01 04",
+      openingHours: "Sam-Jeu 09h-19h",
+      photos: ["/src/assets/images/farhati_bridal_jewelry_1796311305833.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "farhati_seed_tlemcen_beaute_5",
+      ownerAccountId: "demo_seed",
+      name: "Forfait Maquillage & Coiffure Mariée",
+      description:
+        "Préparation complète le Jour J avec essai maquillage inclus, coiffure hijab ou chignon.",
+      categories: ["beauty_makeup", "hairdressers"],
+      priceDA: 22000,
+      listingType: "service",
+      sellerName: "Salon Exemple Beauté · Tlemcen",
+      wilaya: "Tlemcen",
+      commune: "Mansourah",
+      address: "Boulevard Pasteur, Tlemcen",
+      lat: 34.8742,
+      lng: -1.3264,
+      phone: "0550 00 01 05",
+      openingHours: "Sur rendez-vous 09h-19h",
+      photos: ["/src/assets/images/cat_maquillage.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "farhati_seed_tlemcen_salle_6",
+      ownerAccountId: "demo_seed",
+      name: "Salle des Fêtes Panorama & Décor Florale",
+      description:
+        "Salle climatisée jusqu'à 250 invités avec espace réception, loge mariée et parking.",
+      categories: ["wedding_halls", "decorations"],
+      priceDA: 140000,
+      listingType: "service",
+      sellerName: "Espace Réception Exemple · Tlemcen",
+      wilaya: "Tlemcen",
+      commune: "Remchi",
+      address: "Route de Remchi, Tlemcen",
+      lat: 35.0612,
+      lng: -1.4335,
+      phone: "0550 00 01 06",
+      openingHours: "Tous les jours 10h-22h",
+      photos: ["/src/assets/images/cat_decoration.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "farhati_seed_tlemcen_traiteur_7",
+      ownerAccountId: "demo_seed",
+      name: "Traiteur Traditionnel & Gâteaux Tlemcéniens",
+      description:
+        "Menu complet mariage, couscous, tajines, griwech, makrout et service en salle.",
+      categories: ["caterers", "cake_pastry"],
+      priceDA: 85000,
+      listingType: "service",
+      sellerName: "Traiteur Exemple · Tlemcen",
+      wilaya: "Tlemcen",
+      commune: "Maghnia",
+      address: "Centre-ville Maghnia, Tlemcen",
+      lat: 34.8497,
+      lng: -1.7278,
+      phone: "0550 00 01 07",
+      openingHours: "Sam-Jeu 08h-18h",
+      photos: ["/src/assets/images/cat_articles_menagers.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "farhati_seed_tlemcen_photo_8",
+      ownerAccountId: "demo_seed",
+      name: "Pack Photo & Vidéo Mariage (Équipe Féminine)",
+      description:
+        "Couverture complète préparatifs, tasdira et soirée avec album imprimé et montage HD.",
+      categories: ["photographers"],
+      priceDA: 42000,
+      listingType: "service",
+      sellerName: "Studio Exemple · Tlemcen",
+      wilaya: "Tlemcen",
+      commune: "Tlemcen Centre",
+      address: "Quartier Boudjlida, Tlemcen",
+      lat: 34.8891,
+      lng: -1.3072,
+      phone: "0550 00 01 08",
+      openingHours: "Sam-Jeu 10h-18h",
+      photos: ["/src/assets/images/farhati_decor_homeware_1796311308275.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "farhati_seed_tlemcen_fleurs_9",
+      ownerAccountId: "demo_seed",
+      name: "Bouquet de Mariée & Décoration Table d'Honneur",
+      description:
+        "Roses blanches et pivoines poudrées avec arche florale et centre de table.",
+      categories: ["florists", "decorations"],
+      priceDA: 16000,
+      listingType: "vente",
+      sellerName: "Fleuriste Exemple · Tlemcen",
+      wilaya: "Tlemcen",
+      commune: "Mansourah",
+      address: "Avenue de l'ALN, Mansourah, Tlemcen",
+      lat: 34.8662,
+      lng: -1.3318,
+      phone: "0550 00 01 09",
+      openingHours: "Sam-Jeu 09h-20h",
+      photos: ["/src/assets/images/cat_decoration.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "farhati_seed_tlemcen_trousseau_10",
+      ownerAccountId: "demo_seed",
+      name: "Coffret Linge de Maison & Parure Satin 6 Pièces",
+      description:
+        "Parure de lit brodée + serviettes de bain pour le trousseau de la mariée.",
+      categories: ["trousseau_shops", "furniture_appliances"],
+      priceDA: 14500,
+      listingType: "vente",
+      sellerName: "Boutique Trousseau Exemple · Tlemcen",
+      wilaya: "Tlemcen",
+      commune: "Tlemcen Centre",
+      address: "Rue de la Gare, Tlemcen",
+      lat: 34.8838,
+      lng: -1.3189,
+      phone: "0550 00 01 10",
+      openingHours: "Sam-Jeu 09h-18h30",
+      photos: ["/src/assets/images/farhati_linens_bedding_1796311308302.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "farhati_seed_oran_11",
+      ownerAccountId: "demo_seed",
+      name: "Caftan Perlé & Robe Soirée Modeste",
+      description:
+        "Caftan moderne perlé à la main avec ceinture dorée, disponible en vente ou location.",
+      categories: ["karakou_caftan"],
+      priceDA: 32000,
+      listingType: "location",
+      sellerName: "Boutique Exemple · Oran",
+      wilaya: "Oran",
+      commune: "Bir El Djir",
+      address: "Boulevard Millénium, Oran",
+      lat: 35.712,
+      lng: -0.578,
+      phone: "0550 00 02 01",
+      openingHours: "Sam-Jeu 10h-19h",
+      photos: ["/src/assets/images/cat_vetements_tenues.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "farhati_seed_alger_12",
+      ownerAccountId: "demo_seed",
+      name: "Coffret Parfums & Soins Éclat Mariée",
+      description:
+        "Coffret soins visage et parfum floral doux pour la préparation beauté avant le mariage.",
+      categories: ["beauty_makeup", "trousseau_shops"],
+      priceDA: 9800,
+      listingType: "vente",
+      sellerName: "Parfumerie Exemple · Alger",
+      wilaya: "Alger",
+      commune: "Hydra",
+      address: "Rue Yahia Mazouni, Hydra, Alger",
+      lat: 36.748,
+      lng: 3.035,
+      phone: "0550 00 03 01",
+      openingHours: "Sam-Jeu 09h30-19h",
+      photos: ["/src/assets/images/farhati_beauty_perfumes_1796311306975.jpg"],
+      verified: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+}
+
 async function readBusinessesFile(): Promise<ServerFarhatiBusiness[]> {
   try {
     const raw = await fs.readFile(BUSINESSES_FILE, "utf8");
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
-  } catch {
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code;
+    if (code === "ENOENT") {
+      const seeded = getInitialMarketplaceSeed();
+      await writeBusinessesFile(seeded);
+      return seeded;
+    }
     return [];
   }
 }
@@ -769,9 +1049,12 @@ Pending items: ${JSON.stringify(pendingItems.slice(0, 12))}`;
 
   app.post("/api/marketplace/businesses", async (req: Request, res: Response) => {
     const body = req.body as Partial<ServerFarhatiBusiness>;
+    const cleanWilaya = (body.wilaya || "Alger").trim();
+    const cleanCommune = body.commune?.trim() || "";
+    const cleanAddress = (body.address || "").trim() || [cleanCommune, cleanWilaya].filter(Boolean).join(", ");
     if (
       !body.name?.trim() ||
-      !body.address?.trim() ||
+      !cleanAddress ||
       !Array.isArray(body.categories) ||
       body.categories.length === 0 ||
       typeof body.lat !== "number" ||
@@ -781,6 +1064,17 @@ Pending items: ${JSON.stringify(pendingItems.slice(0, 12))}`;
       return;
     }
 
+    const validListingType =
+      body.listingType === "vente" ||
+      body.listingType === "location" ||
+      body.listingType === "service"
+        ? body.listingType
+        : "service";
+    const parsedPrice =
+      typeof body.priceDA === "number" && Number.isFinite(body.priceDA) && body.priceDA >= 0
+        ? Math.round(body.priceDA)
+        : undefined;
+
     const items = await readBusinessesFile();
     const now = new Date().toISOString();
     const created: ServerFarhatiBusiness = {
@@ -789,12 +1083,16 @@ Pending items: ${JSON.stringify(pendingItems.slice(0, 12))}`;
       name: body.name.trim(),
       description: (body.description || "").trim(),
       categories: body.categories,
-      wilaya: (body.wilaya || "Alger").trim(),
-      commune: body.commune?.trim() || undefined,
-      address: body.address.trim(),
+      priceDA: parsedPrice,
+      listingType: validListingType,
+      sellerName: body.sellerName?.trim() || undefined,
+      wilaya: cleanWilaya,
+      commune: cleanCommune || undefined,
+      address: cleanAddress,
       lat: body.lat,
       lng: body.lng,
       phone: (body.phone || "").trim(),
+      whatsapp: body.whatsapp?.trim() || undefined,
       email: body.email?.trim() || undefined,
       website: body.website?.trim() || undefined,
       openingHours: body.openingHours?.trim() || undefined,
@@ -819,6 +1117,18 @@ Pending items: ${JSON.stringify(pendingItems.slice(0, 12))}`;
       return;
     }
     const existing = items[idx];
+    const nextListingType =
+      body.listingType === "vente" ||
+      body.listingType === "location" ||
+      body.listingType === "service"
+        ? body.listingType
+        : existing.listingType;
+    const nextPriceDA =
+      body.priceDA === undefined
+        ? existing.priceDA
+        : typeof body.priceDA === "number" && Number.isFinite(body.priceDA) && body.priceDA >= 0
+          ? Math.round(body.priceDA)
+          : undefined;
     const updated: ServerFarhatiBusiness = {
       ...existing,
       name: body.name?.trim() || existing.name,
@@ -828,12 +1138,18 @@ Pending items: ${JSON.stringify(pendingItems.slice(0, 12))}`;
         Array.isArray(body.categories) && body.categories.length > 0
           ? body.categories
           : existing.categories,
+      priceDA: nextPriceDA,
+      listingType: nextListingType,
+      sellerName:
+        body.sellerName !== undefined ? body.sellerName?.trim() || undefined : existing.sellerName,
       wilaya: body.wilaya?.trim() || existing.wilaya,
-      commune: body.commune !== undefined ? body.commune?.trim() : existing.commune,
+      commune: body.commune !== undefined ? body.commune?.trim() || undefined : existing.commune,
       address: body.address?.trim() || existing.address,
       lat: typeof body.lat === "number" ? body.lat : existing.lat,
       lng: typeof body.lng === "number" ? body.lng : existing.lng,
       phone: body.phone !== undefined ? body.phone.trim() : existing.phone,
+      whatsapp:
+        body.whatsapp !== undefined ? body.whatsapp?.trim() || undefined : existing.whatsapp,
       email: body.email !== undefined ? body.email?.trim() : existing.email,
       website: body.website !== undefined ? body.website?.trim() : existing.website,
       openingHours:

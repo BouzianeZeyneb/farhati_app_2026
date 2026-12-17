@@ -7,19 +7,25 @@ import {
   Globe,
   Heart,
   MapPin,
+  MessageCircle,
   Navigation,
+  Pencil,
   Phone,
   ShoppingBag,
   Star,
+  Store,
+  Trash2,
   Wallet,
   X,
 } from "lucide-react";
 import { MARKETPLACE_CATEGORY_MAP } from "../data/marketplaceCategories";
 import { getMarketplaceCopy } from "../i18n/marketplace";
+import { formatMoneyDA } from "../i18n/modules";
 import type { MarketplacePlaceItem } from "../types/marketplace";
 import { useFarhatiStore } from "../store/farhatiStore";
 import { apiUrl } from "../utils/apiConfig";
 import { buildGoogleMapsDirectionsUrl } from "../utils/googleMapsLoader";
+import { isListingInTrousseau } from "../utils/marketplaceRecommendations";
 import { ProductPhoto } from "./ProductPhoto";
 
 type ActiveIntegrationModal = null | "trousseau" | "budget" | "planning";
@@ -27,9 +33,13 @@ type ActiveIntegrationModal = null | "trousseau" | "budget" | "planning";
 export function MarketplaceDetailsSheet({
   place,
   onClose,
+  onEdit,
+  onDelete,
 }: {
   place: MarketplacePlaceItem | null;
   onClose: () => void;
+  onEdit?: (id: string) => void;
+  onDelete?: (id: string) => void;
 }) {
   const {
     data,
@@ -130,16 +140,26 @@ export function MarketplaceDetailsSheet({
 
   const openTrousseauIntegration = () => {
     setItemTitle(merged.name);
-    setAmountDA("");
+    setAmountDA(typeof merged.priceDA === "number" ? String(merged.priceDA) : "");
     setIntegrationModal("trousseau");
   };
 
   const openBudgetIntegration = () => {
     setItemTitle(merged.name);
-    setAmountDA("");
+    setAmountDA(typeof merged.priceDA === "number" ? String(merged.priceDA) : "");
     setBudgetConfirmedPaid(false);
     setIntegrationModal("budget");
   };
+
+  const alreadyInTrousseau = isListingInTrousseau(merged, data.trousseau);
+  const currentAccountId = data.session?.accountId || "guest";
+  const canManage =
+    merged.source === "farhati" &&
+    (!merged.ownerAccountId || merged.ownerAccountId === currentAccountId);
+  const whatsappClean = (merged.whatsapp || "").replace(/\D/g, "");
+  const whatsappUrl = whatsappClean
+    ? `https://wa.me/${whatsappClean}`
+    : undefined;
 
   const openPlanningIntegration = () => {
     setItemTitle(`RDV · ${merged.name}`);
@@ -284,6 +304,11 @@ export function MarketplaceDetailsSheet({
           {/* Title, Categories & Rating */}
           <div>
             <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+              {merged.listingType && (
+                <span className="px-2.5 py-0.5 rounded-full bg-[#355B46] text-white text-[10.5px] font-bold">
+                  {copy.listingTypes[merged.listingType]}
+                </span>
+              )}
               {merged.categories.map((catId) => {
                 const def = MARKETPLACE_CATEGORY_MAP[catId];
                 if (!def) return null;
@@ -298,9 +323,36 @@ export function MarketplaceDetailsSheet({
               })}
             </div>
 
-            <h2 className="font-display text-[23px] font-bold text-[var(--farhati-ink)] leading-tight">
-              {merged.name}
-            </h2>
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="font-display text-[22px] font-bold text-[var(--farhati-ink)] leading-tight flex-1 min-w-0">
+                {merged.name}
+              </h2>
+              {typeof merged.priceDA === "number" ? (
+                <span className="px-3 py-1 rounded-2xl bg-[#FBF4E4] border border-[#DFC37E] text-[14px] font-bold text-[#7D5D1E] shrink-0 tabular-nums">
+                  {formatMoneyDA(merged.priceDA, lang)}
+                </span>
+              ) : merged.source === "farhati" ? (
+                <span className="px-2.5 py-1 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[11.5px] font-semibold text-[var(--farhati-ink-muted)] shrink-0">
+                  {copy.priceOnRequest}
+                </span>
+              ) : null}
+            </div>
+
+            {merged.sellerName && (
+              <p className="mt-1 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#355B46]">
+                <Store className="w-3.5 h-3.5 shrink-0" />
+                <span>{merged.sellerName}</span>
+              </p>
+            )}
+
+            {alreadyInTrousseau && (
+              <div className="mt-1.5">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DCE4D8] text-[#355B46] text-[11px] font-semibold">
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>{copy.alreadyInTrousseauBadge}</span>
+                </span>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[12.5px]">
               {typeof merged.rating === "number" && (
@@ -387,8 +439,16 @@ export function MarketplaceDetailsSheet({
               <MapPin className="w-4 h-4 text-[#355B46] shrink-0 mt-0.5" />
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-[var(--farhati-ink)]">
-                  {merged.address}
+                  {[merged.commune, merged.wilaya].filter(Boolean).join(", ") ||
+                    merged.address}
                 </p>
+                {merged.address &&
+                  merged.address !==
+                    [merged.commune, merged.wilaya].filter(Boolean).join(", ") && (
+                    <p className="text-[11.5px] text-[var(--farhati-ink-muted)] mt-0.5">
+                      {merged.address}
+                    </p>
+                  )}
                 <p className="text-[11px] text-[var(--farhati-ink-muted)] tabular-nums mt-0.5">
                   {merged.lat.toFixed(5)}, {merged.lng.toFixed(5)}
                 </p>
@@ -414,6 +474,20 @@ export function MarketplaceDetailsSheet({
                   className="font-semibold text-[#355B46] hover:underline tabular-nums"
                 >
                   {merged.phone}
+                </a>
+              </div>
+            )}
+
+            {whatsappUrl && (
+              <div className="flex items-center gap-2.5">
+                <MessageCircle className="w-4 h-4 text-[#355B46] shrink-0" />
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#355B46] hover:underline tabular-nums"
+                >
+                  {copy.details.whatsapp}: {merged.whatsapp}
                 </a>
               </div>
             )}
@@ -489,6 +563,38 @@ export function MarketplaceDetailsSheet({
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* Owner quick edit / delete actions */}
+          {canManage && (onEdit || onDelete) && (
+            <div className="grid grid-cols-2 gap-2">
+              {onEdit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onEdit(merged.id);
+                  }}
+                  className="h-9 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12px] font-semibold text-[#355B46] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>{copy.details.editBtn}</span>
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onDelete(merged.id);
+                  }}
+                  className="h-9 rounded-2xl bg-[#FDF1F2] border border-[#E7B6BC] text-[12px] font-semibold text-[#9A3434] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{copy.details.deleteBtn}</span>
+                </button>
+              )}
             </div>
           )}
 

@@ -1,6 +1,7 @@
 import type { MarketplaceCategoryId } from "../data/marketplaceCategories";
 
 export type MarketplaceSource = "google" | "farhati";
+export type MarketplaceListingType = "vente" | "location" | "service";
 
 export interface MarketplaceReview {
   author_name: string;
@@ -17,6 +18,9 @@ export interface MarketplacePlaceItem {
   name: string;
   description?: string;
   categories: MarketplaceCategoryId[];
+  priceDA?: number;
+  listingType?: MarketplaceListingType;
+  sellerName?: string;
   wilaya?: string;
   commune?: string;
   address: string;
@@ -28,6 +32,7 @@ export interface MarketplacePlaceItem {
   weekdayText?: string[];
   openingHours?: string;
   phone?: string;
+  whatsapp?: string;
   email?: string;
   website?: string;
   photos: string[];
@@ -35,6 +40,7 @@ export interface MarketplacePlaceItem {
   googleMapsUrl?: string;
   verified?: boolean;
   distanceKm?: number;
+  createdAt?: string;
 }
 
 export interface MarketplaceFavoriteRecord {
@@ -49,12 +55,16 @@ export interface FarhatiRegisteredBusiness {
   name: string;
   description: string;
   categories: MarketplaceCategoryId[];
+  priceDA?: number;
+  listingType?: MarketplaceListingType;
+  sellerName?: string;
   wilaya: string;
   commune?: string;
   address: string;
   lat: number;
   lng: number;
   phone: string;
+  whatsapp?: string;
   email?: string;
   website?: string;
   openingHours?: string;

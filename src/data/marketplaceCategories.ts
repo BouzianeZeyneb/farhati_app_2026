@@ -6,6 +6,7 @@ import type {
 
 export type MarketplaceCategoryId =
   | "dresses_outfits"
+  | "karakou_caftan"
   | "beauty_makeup"
   | "hairdressers"
   | "wedding_halls"
@@ -39,13 +40,26 @@ export const MARKETPLACE_CATEGORIES: MarketplaceCategoryDef[] = [
   {
     id: "dresses_outfits",
     labels: {
-      fr: "Robes & Tenues",
-      en: "Wedding Dresses & Outfits",
-      ar: "فساتين الزفاف والأزياء",
+      fr: "Robes de mariée & soirée",
+      en: "Wedding & Evening Dresses",
+      ar: "فساتين الزفاف والسهرة",
     },
-    placesQuery: "robe de mariée caftan karakou boutique mariage",
+    placesQuery: "robe de mariée robe soiree boutique mariage",
     markerColor: "#B5546A",
     photoCategory: "robes",
+    budgetCategory: "trousseau",
+    trousseauCategory: "tenues",
+  },
+  {
+    id: "karakou_caftan",
+    labels: {
+      fr: "Karakou, Caftan & Tasdira",
+      en: "Karakou, Caftan & Tasdira",
+      ar: "الكراكو، القفطان والتصديرة",
+    },
+    placesQuery: "karakou caftan tasdira tenue traditionnelle algerienne",
+    markerColor: "#9A3434",
+    photoCategory: "vetements",
     budgetCategory: "trousseau",
     trousseauCategory: "tenues",
   },

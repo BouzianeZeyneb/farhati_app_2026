@@ -5,6 +5,7 @@ import {
   Cake,
   Camera,
   ClipboardCheck,
+  Crown,
   Flower2,
   Gem,
   Palette,
@@ -27,6 +28,8 @@ export function MarketplaceCategoryIcon({
   switch (categoryId) {
     case "dresses_outfits":
       return <Shirt className={className} />;
+    case "karakou_caftan":
+      return <Crown className={className} />;
     case "beauty_makeup":
       return <Wand2 className={className} />;
     case "hairdressers":

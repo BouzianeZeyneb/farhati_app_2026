@@ -7,7 +7,10 @@ import {
 } from "../data/marketplaceCategories";
 import { getMarketplaceCopy } from "../i18n/marketplace";
 import { useFarhatiStore } from "../store/farhatiStore";
-import type { FarhatiRegisteredBusiness } from "../types/marketplace";
+import type {
+  FarhatiRegisteredBusiness,
+  MarketplaceListingType,
+} from "../types/marketplace";
 import { apiUrl } from "../utils/apiConfig";
 import { resizeImageFileToDataUrl } from "../utils/imagePicker";
 
@@ -29,6 +32,13 @@ export function MarketplaceSellerModal({
   const copy = getMarketplaceCopy(lang);
 
   const [name, setName] = useState(() => editing?.name || "");
+  const [sellerName, setSellerName] = useState(() => editing?.sellerName || "");
+  const [listingType, setListingType] = useState<MarketplaceListingType>(
+    () => editing?.listingType || "vente"
+  );
+  const [priceInput, setPriceInput] = useState(() =>
+    typeof editing?.priceDA === "number" ? String(editing.priceDA) : ""
+  );
   const [description, setDescription] = useState(
     () => editing?.description || ""
   );
@@ -39,6 +49,7 @@ export function MarketplaceSellerModal({
   const [commune, setCommune] = useState(() => editing?.commune || "");
   const [address, setAddress] = useState(() => editing?.address || "");
   const [phone, setPhone] = useState(() => editing?.phone || "");
+  const [whatsapp, setWhatsapp] = useState(() => editing?.whatsapp || "");
   const [email, setEmail] = useState(() => editing?.email || "");
   const [website, setWebsite] = useState(() => editing?.website || "");
   const [openingHours, setOpeningHours] = useState(
@@ -47,6 +58,7 @@ export function MarketplaceSellerModal({
   const [lat, setLat] = useState(() => editing?.lat ?? initialCoords.lat);
   const [lng, setLng] = useState(() => editing?.lng ?? initialCoords.lng);
   const [photos, setPhotos] = useState<string[]>(() => editing?.photos || []);
+  const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -93,9 +105,26 @@ export function MarketplaceSellerModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !address.trim() || categories.length === 0 || saving) {
+    setFormError("");
+    const cleanWilaya = wilaya.trim() || "Alger";
+    const cleanCommune = commune.trim();
+    const resolvedAddress =
+      address.trim() || [cleanCommune, cleanWilaya].filter(Boolean).join(", ");
+
+    if (
+      !name.trim() ||
+      !resolvedAddress ||
+      !phone.trim() ||
+      categories.length === 0 ||
+      saving
+    ) {
+      setFormError(copy.seller.validationError);
       return;
     }
+
+    const numericPrice = priceInput.trim()
+      ? Math.max(0, Math.round(Number(priceInput)))
+      : undefined;
 
     setSaving(true);
     const now = new Date().toISOString();
@@ -105,14 +134,21 @@ export function MarketplaceSellerModal({
         `farhati_biz_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       ownerAccountId: data.session?.accountId || "guest",
       name: name.trim(),
+      sellerName: sellerName.trim() || undefined,
+      listingType,
+      priceDA:
+        numericPrice !== undefined && Number.isFinite(numericPrice)
+          ? numericPrice
+          : undefined,
       description: description.trim(),
       categories,
-      wilaya: wilaya.trim() || "Alger",
-      commune: commune.trim() || undefined,
-      address: address.trim(),
+      wilaya: cleanWilaya,
+      commune: cleanCommune || undefined,
+      address: resolvedAddress,
       lat: Number(lat) || 36.7538,
       lng: Number(lng) || 3.0588,
       phone: phone.trim(),
+      whatsapp: whatsapp.trim() || undefined,
       email: email.trim() || undefined,
       website: website.trim() || undefined,
       openingHours: openingHours.trim() || undefined,
@@ -161,12 +197,12 @@ export function MarketplaceSellerModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[390px] max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] border border-[var(--farhati-card-border)] px-5 pt-4 pb-6 shadow-2xl"
+        className="w-full max-w-[390px] max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] border border-[var(--farhati-card-border)] px-4 sm:px-5 pt-4 pb-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1 rounded-full bg-[var(--farhati-card-border)] mx-auto mb-3" />
         <div className="flex items-center justify-between mb-3.5">
-          <h2 className="font-display text-[21px] font-bold text-[var(--farhati-ink)]">
+          <h2 className="font-display text-[20px] font-bold text-[var(--farhati-ink)]">
             {editing
               ? copy.seller.editBusinessTitle
               : copy.seller.newBusinessTitle}
@@ -180,7 +216,7 @@ export function MarketplaceSellerModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3">
           <div>
             <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
               {copy.seller.nameLabel} *
@@ -192,6 +228,60 @@ export function MarketplaceSellerModal({
               onChange={(e) => setName(e.target.value)}
               className="w-full h-10 px-3.5 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[13px]"
             />
+          </div>
+
+          {/* Type: Vente / Location / Service */}
+          <div>
+            <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1.5">
+              {copy.seller.listingTypeLabel} *
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(["vente", "location", "service"] as const).map((t) => {
+                const selected = listingType === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setListingType(t)}
+                    className={`h-9 rounded-xl text-[12px] font-semibold border cursor-pointer transition-colors ${
+                      selected
+                        ? "bg-[#355B46] text-white border-[#355B46]"
+                        : "bg-[#FAF8F2] text-[var(--farhati-ink)] border-[var(--farhati-card-border)]"
+                    }`}
+                  >
+                    {copy.listingTypes[t]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Prix en DA & Nom vendeur */}
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
+                {copy.seller.priceLabel}
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={priceInput}
+                onChange={(e) => setPriceInput(e.target.value)}
+                placeholder={copy.seller.pricePlaceholder}
+                className="w-full h-10 px-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px] tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
+                {copy.seller.sellerNameLabel}
+              </label>
+              <input
+                type="text"
+                value={sellerName}
+                onChange={(e) => setSellerName(e.target.value)}
+                className="w-full h-10 px-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
+              />
+            </div>
           </div>
 
           <div>
@@ -222,7 +312,7 @@ export function MarketplaceSellerModal({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
-                {copy.seller.wilayaLabel}
+                {copy.seller.wilayaLabel} *
               </label>
               <select
                 value={wilaya}
@@ -251,20 +341,95 @@ export function MarketplaceSellerModal({
 
           <div>
             <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
-              {copy.seller.addressLabel} *
+              {copy.seller.addressLabel}
             </label>
             <input
               type="text"
-              required
               value={address}
               onChange={(e) => setAddress(e.target.value)}
+              placeholder={[commune.trim(), wilaya.trim()].filter(Boolean).join(", ")}
               className="w-full h-10 px-3.5 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[13px]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
+                {copy.seller.phoneLabel} *
+              </label>
+              <input
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full h-10 px-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
+              />
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
+                {copy.seller.whatsappLabel}
+              </label>
+              <input
+                type="tel"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                className="w-full h-10 px-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
+                {copy.seller.emailLabel}
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full h-10 px-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
+              />
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
+                {copy.seller.websiteLabel}
+              </label>
+              <input
+                type="text"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                className="w-full h-10 px-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
+              {copy.seller.hoursLabel}
+            </label>
+            <input
+              type="text"
+              value={openingHours}
+              onChange={(e) => setOpeningHours(e.target.value)}
+              className="w-full h-10 px-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
+              {copy.seller.descriptionLabel}
+            </label>
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full p-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
             />
           </div>
 
           {/* Coordinates */}
           <div className="rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11.5px] font-bold text-[var(--farhati-ink)]">
                 {copy.seller.coordinatesLabel}
               </span>
@@ -304,68 +469,6 @@ export function MarketplaceSellerModal({
                 className="h-8 px-2.5 rounded-xl bg-white border border-[var(--farhati-card-border)] text-[12px] tabular-nums"
               />
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
-                {copy.seller.phoneLabel}
-              </label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full h-10 px-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
-                {copy.seller.hoursLabel}
-              </label>
-              <input
-                type="text"
-                value={openingHours}
-                onChange={(e) => setOpeningHours(e.target.value)}
-                className="w-full h-10 px-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
-                {copy.seller.emailLabel}
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-10 px-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
-                {copy.seller.websiteLabel}
-              </label>
-              <input
-                type="text"
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-                className="w-full h-10 px-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--farhati-ink)] mb-1">
-              {copy.seller.descriptionLabel}
-            </label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full p-3 rounded-2xl bg-[#FAF8F2] border border-[var(--farhati-card-border)] text-[12.5px]"
-            />
           </div>
 
           {/* Photos Upload */}
@@ -413,6 +516,15 @@ export function MarketplaceSellerModal({
               </div>
             )}
           </div>
+
+          {formError && (
+            <div
+              role="alert"
+              className="rounded-2xl bg-[#FDF1F2] border border-[#E7B6BC] px-3 py-2 text-[12px] font-medium text-[#9A3434]"
+            >
+              {formError}
+            </div>
+          )}
 
           <button
             type="submit"
