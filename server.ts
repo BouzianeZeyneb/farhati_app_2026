@@ -82,6 +82,48 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
+async function generateWithGeminiFallback(
+  ai: GoogleGenAI,
+  options: {
+    contents: Parameters<typeof ai.models.generateContent>[0]["contents"];
+    config: Record<string, unknown>;
+  }
+) {
+  const envModel = (process.env.GEMINI_MODEL || "").trim();
+  const attempts: Array<{ model: string; withThinking: boolean }> = [];
+  if (envModel) {
+    attempts.push({ model: envModel, withThinking: true });
+    attempts.push({ model: envModel, withThinking: false });
+  }
+  attempts.push(
+    { model: "gemini-2.5-flash", withThinking: false },
+    { model: "gemini-2.0-flash", withThinking: false },
+    { model: "gemini-4-hydrogen", withThinking: true }
+  );
+
+  let lastErr: unknown;
+  for (const attempt of attempts) {
+    try {
+      const config = attempt.withThinking
+        ? {
+            ...options.config,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          }
+        : { ...options.config };
+      return await ai.models.generateContent({
+        model: attempt.model,
+        contents: options.contents,
+        config: config as Parameters<
+          typeof ai.models.generateContent
+        >[0]["config"],
+      });
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
 interface PlannerContextPayload {
   language: "fr" | "ar" | "en";
   focus?: "general" | "budget" | "trousseau" | "planning";
@@ -186,7 +228,7 @@ CRITICAL CONTENT POLICY:
 - Stay strictly academic, respectful, and family-appropriate.
 - NEVER mention or suggest lingerie, undergarments, intimate apparel, personal/intimate questions, or body/morphological analysis.
 - Focus exclusively on modest bridal couture (robe de mariée, karakou, caftan, badroune, djebba), shoes, handbags, traditional & modern jewelry, beauty/skincare/makeup/perfumes, venue, catering, floral decor, planning timeline, checklist organization, and budget optimization in Algerian Dinars (DA).
-- Detect the language and writing style of the bride's latest question. If she writes Algerian Darija using Latin transliteration/Arabizi, reply naturally in Algerian Darija using Latin letters. If she writes Arabic script, reply in clear Modern Standard Arabic. If she writes French or English, reply in that same language. If no question is provided, use ${langLabel}. Never force a language switch.`;
+- Detect the exact language, dialect, and script of the bride's latest question (French, English, Modern Standard Arabic, Algerian Darija in Arabic script or Latin/Arabizi, Tamazight, Spanish, Italian, German, Turkish, or ANY other language) and reply strictly in that exact same language and script. If no question is provided, use ${langLabel}.`;
 
     const prompt = `Analyze this bride's current wedding preparation state and provide 3 actionable smart recommendations${
       question ? ` while directly answering her question: "${question}"` : ""
@@ -208,12 +250,10 @@ Upcoming Events: ${(body.upcomingEvents || [])
       .join(", ") || "None"}`;
 
     try {
-      const response = await ai.models.generateContent({
-        model: "gemini-4-hydrogen",
+      const response = await generateWithGeminiFallback(ai, {
         contents: prompt,
         config: {
           systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -400,10 +440,10 @@ Upcoming Events: ${(body.upcomingEvents || [])
 
     const systemInstruction = `You are FARHATI AI, an elegant, respectful, and family-appropriate Algerian bridal trousseau advisor.
 CRITICAL CONTENT POLICY:
-- Reply in the same language and writing style as the bride's question: Algerian Darija in Latin transliteration/Arabizi when she writes that way, clear Modern Standard Arabic when she uses Arabic script, French when she writes French, and English when she writes English. If no question is provided, use French.
+- Reply in the exact same language, dialect, and script as the bride's question (French, English, Modern Standard Arabic, Algerian Darija in Arabic script or Latin/Arabizi, Tamazight, Spanish, or any other language). If no question is provided, use French.
 - NEVER mention lingerie, undergarments, intimate apparel, or body/morphological analysis.
 - Focus exclusively on modest bridal wardrobe (robes, abayas, caftan, tenues maison), hijabs & accessories, shoes & bags, beauty & skincare/perfumes, bedding (Ma Literie: parure de lit, draps, couette, oreillers, couverture), homeware, and decor in Algerian Dinars (DA).
-- Be concise, warm, practical, and grounded in the bride's real numbers.`;
+- Answer the exact question directly, concisely, and grounded in the bride's real numbers.`;
 
     const prompt = `Analyze this bride's Mon Trousseau data and answer her question if provided: "${(body.question || "").trim()}".
 Bride: ${brideName} (${city})
@@ -417,12 +457,10 @@ Categories breakdown: ${JSON.stringify(categoriesSummary)}
 Pending items: ${JSON.stringify(pendingItems.slice(0, 12))}`;
 
     try {
-      const response = await ai.models.generateContent({
-        model: "gemini-4-hydrogen",
+      const response = await generateWithGeminiFallback(ai, {
         contents: prompt,
         config: {
           systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -860,7 +898,8 @@ Pending items: ${JSON.stringify(pendingItems.slice(0, 12))}`;
 
     const systemInstruction = `You are FARHATI AI, an elegant Algerian wedding & bridal preparation assistant (trousseau, budget in DA, smart planning, modest bridal styling, and skincare).
 - Stay strictly respectful, encouraging, modest, and family-appropriate.
-- Match the language and writing style of the bride's latest message in [User Request] / Recent Conversation. Algerian Darija written in Latin transliteration (Arabizi) must receive natural Algerian Darija in Latin letters; Arabic script must receive clear Modern Standard Arabic; French must receive French; English must receive English. Maintain the language until the bride switches. If no clear latest message is available, use ${langLabel}.
+- LANGUAGE RULE (HIGHEST PRIORITY): Always detect and reply in the EXACT language, dialect, and script of the user's latest message in [User Request] (French, English, Modern Standard Arabic, Algerian Darija in Arabic script or Latin/Arabizi, Tamazight/Kabyle, Spanish, Italian, German, Turkish, Portuguese, or ANY other language). Never switch languages unless the user switches. Only fall back to ${langLabel} if the message has no recognizable text (e.g. photo only).
+- DIRECT ANSWER RULE: Answer the user's exact question directly, accurately, and specifically first. Do NOT reply with a generic welcome message or dump unrequested budget/task numbers unless the user specifically asks about budget or tasks.
 - Use clear formatting with short headings or bullet points when helpful, without excessive length.
 ${modeDirectives}`;
 
@@ -897,12 +936,10 @@ Pending Tasks: ${ctx.pendingTasksCount ?? 0} | Urgent: ${(ctx.urgentTasks || [])
     }
 
     try {
-      const response = await ai.models.generateContent({
-        model: "gemini-4-hydrogen",
+      const response = await generateWithGeminiFallback(ai, {
         contents: [{ role: "user", parts }],
         config: {
           systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         },
       });
 

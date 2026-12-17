@@ -8,6 +8,7 @@ import type {
 } from "../types";
 import { TRANSLATIONS } from "../i18n";
 import { ProductPhoto } from "./ProductPhoto";
+import { apiUrl } from "../utils/apiConfig";
 
 interface FarhatiAIPanelProps {
   state: FarhatiState;
@@ -65,7 +66,7 @@ export function FarhatiAIPanel({
     setError(null);
 
     try {
-      const res = await fetch("/api/ai/recommendations", {
+      const res = await fetch(apiUrl("/api/ai/recommendations"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
