@@ -1,88 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Check, Eye, EyeOff, Heart, Lock, Mail } from "lucide-react";
-import { BienvenueCrownLogo } from "../components/BienvenueArtwork";
-import { FloralCorner } from "../components/FarhatiArtwork";
+import { Eye, EyeOff, Heart, Lock, Mail } from "lucide-react";
+import ringsPhoto from "../assets/images/farhati_wedding_rings_1796687922708.jpg";
+import floralCorner from "../assets/images/floral_roses_bottom_left.png";
 import type { RouteId } from "../routes";
 import { useCollaboration } from "../store/collaborationContext";
-
-function ConnexionGoldenArchSVG() {
-  return (
-    <svg
-      viewBox="0 0 390 420"
-      className="pointer-events-none select-none absolute top-0 inset-x-0 w-full h-[50%]"
-      preserveAspectRatio="xMidYMin slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="connexionArchGold" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#D5AE5D" stopOpacity="0.92" />
-          <stop offset="68%" stopColor="#CFA452" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#CFA452" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id="connexionArchGlow" cx="50%" cy="38%" r="52%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.88" />
-          <stop offset="65%" stopColor="#FFF7F6" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#FCF2F3" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {/* Luminous Soft Arch Interior */}
-      <path
-        d="M42 390 L42 186 C42 114, 114 66, 195 34 C276 66, 348 114, 348 186 L348 390 Z"
-        fill="url(#connexionArchGlow)"
-      />
-      {/* Golden Pointed Arch Outline */}
-      <path
-        d="M42 390 L42 186 C42 114, 114 66, 195 34 C276 66, 348 114, 348 186 L348 390"
-        fill="none"
-        stroke="url(#connexionArchGold)"
-        strokeWidth="1.9"
-      />
-      <path
-        d="M50 385 L50 190 C50 122, 118 76, 195 45 C272 76, 340 122, 340 190 L340 385"
-        fill="none"
-        stroke="url(#connexionArchGold)"
-        strokeWidth="0.7"
-        opacity="0.55"
-      />
-    </svg>
-  );
-}
-
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
-      <path
-        fill="#EA4335"
-        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-      />
-      <path
-        fill="#4285F4"
-        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.72 2.88c2.18-2.01 3.7-4.97 3.7-8.7z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 23c3.24 0 5.95-1.08 7.93-2.93l-3.72-2.88c-1.08.72-2.45 1.16-4.21 1.16-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-      />
-    </svg>
-  );
-}
-
-function FacebookIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
-      <circle cx="12" cy="12" r="11" fill="#1877F2" />
-      <path
-        fill="#FFFFFF"
-        d="M15.12 13.06l.48-3.1h-2.97V7.95c0-.85.42-1.67 1.75-1.67h1.35V3.64S14.5 3.43 13.33 3.43c-2.45 0-4.05 1.48-4.05 4.17v2.36H6.56v3.1h2.72v7.5a10.9 10.9 0 003.35 0v-7.5h2.49z"
-      />
-    </svg>
-  );
-}
 
 export function ConnexionScreen({
   navigate,
@@ -101,9 +22,8 @@ export function ConnexionScreen({
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [socialNotice, setSocialNotice] = useState<string | null>(null);
 
   useEffect(() => {
     clearError();
@@ -111,7 +31,6 @@ export function ConnexionScreen({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSocialNotice(null);
     clearError();
 
     if (!identifier.trim() || !password.trim()) {
@@ -125,11 +44,9 @@ export function ConnexionScreen({
       password,
       rememberMe,
     });
-    if (!result.ok || !result.user) {
-      return;
-    }
+    if (!result.ok || !result.user) return;
 
-    if (result.user?.profileType === "MEMBRE") {
+    if (result.user.profileType === "MEMBRE") {
       if (pendingInviteToken || !result.spaces || result.spaces.length === 0) {
         navigate("rejoindre-espace");
       } else {
@@ -141,218 +58,114 @@ export function ConnexionScreen({
     navigate("trousseau");
   };
 
-  const handleSocialClick = () => {
-    setErrorMsg(null);
-    clearError();
-    setSocialNotice("Connexion sociale bientôt disponible");
-  };
-
   return (
-    <main className="min-h-[100dvh] w-full farhati-silk-bg flex items-center justify-center sm:py-4 sm:px-4">
+    <main className="min-h-[100dvh] w-full flex items-center justify-center bg-[radial-gradient(ellipse_at_50%_27%,#fffaf7_0%,#f9e9e7_60%,#f3dcda_100%)] sm:px-4 sm:py-4">
       <section
         aria-label="Connexion FARHATI"
-        className="relative w-full min-h-[100dvh] sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(110,72,78,0.20)] sm:border sm:border-[var(--farhati-blush-border)] farhati-blush-bg flex flex-col justify-between px-6 pt-8 pb-6"
+        className="relative isolate h-[100dvh] min-h-[640px] w-full max-w-[430px] overflow-hidden bg-[#f8e9e6] sm:h-[min(94dvh,900px)] sm:min-h-[700px] sm:rounded-[34px] sm:border sm:border-[#e6cecb] sm:shadow-[0_24px_65px_-24px_rgba(78,55,51,.28)]"
       >
-        {/* Golden Pointed Arch & Corner Florals */}
-        <ConnexionGoldenArchSVG />
-        <FloralCorner
-          position="top-right"
-          className="absolute top-2 w-28 h-24 opacity-90"
-        />
-        <FloralCorner
-          position="bottom-left"
-          className="absolute w-24 h-20 opacity-85"
-        />
-        <FloralCorner
-          position="bottom-right"
-          className="absolute w-28 h-24 opacity-90"
-        />
+        <div className="absolute inset-0 bg-[linear-gradient(160deg,#fff8f5_0%,#f6e4e2_54%,#f9e9e5_100%)]" />
 
-        {/* Header: Crown Logo + Title + Subtitle */}
-        <header className="relative z-10 flex flex-col items-center text-center pt-1">
-          <BienvenueCrownLogo />
-
-          <h1 className="font-display text-[31px] sm:text-[33px] font-bold text-[#222D23] leading-tight mt-2.5">
-            Bienvenue !
-          </h1>
-
-          <p className="mt-1.5 text-[13.5px] sm:text-[14px] text-[#354235] leading-snug max-w-[260px]">
-            Connectez-vous pour continuer
-            <span className="block">
-              votre voyage de mariage{" "}
-              <Heart
-                className="inline-block w-3.5 h-3.5 text-[var(--farhati-forest)] align-middle ms-0.5 -mt-0.5"
-                strokeWidth={1.8}
-              />
-            </span>
-          </p>
+        <header className="absolute inset-x-0 top-[5.5%] z-10 flex flex-col items-center text-[#425344]">
+          <svg viewBox="0 0 64 42" className="h-9 w-14 text-[#bf8b70]" aria-hidden="true">
+            <path d="M31.8 37C27 32.6 14 25 14 16.5 14 10.7 18.2 7 23.3 7c4 0 7 2.5 8.7 6 1.8-3.5 4.8-6 8.8-6 5.1 0 9.2 3.7 9.2 9.5 0 8.5-13 16.1-17.2 20.5Z" fill="none" stroke="currentColor" strokeWidth="1.7" />
+            <path d="M32 34c-3.3-3-9.8-6.8-9.8-12.6 0-3.6 2.4-5.9 5.4-5.9 2.1 0 3.8 1.2 4.6 3 1-1.8 2.7-3 4.8-3 3 0 5.3 2.3 5.3 5.9C42.3 27.2 35.6 31 32 34Z" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          </svg>
+          <span className="mt-0.5 font-serif text-[19px] tracking-[0.2em]">FARHATI</span>
         </header>
 
-        {/* Form Body */}
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className="relative z-10 w-full flex flex-col gap-3 my-auto py-3"
-        >
-          {/* Email ou numéro de téléphone */}
-          <label className="relative flex items-center h-[52px] w-full rounded-[18px] bg-[#FFF9F8]/95 border border-[var(--farhati-blush-border)] shadow-[0_6px_16px_-8px_rgba(130,82,88,0.14)] px-3 focus-within:border-[var(--farhati-champagne)] transition-colors">
-            <span className="w-8 h-8 rounded-full bg-[#FCEEEF] flex items-center justify-center text-[#2B352C] shrink-0">
-              <Mail className="w-4 h-4" />
-            </span>
-            <input
-              type="text"
-              value={identifier}
-              onChange={(e) => {
-                setIdentifier(e.target.value);
-                if (errorMsg) setErrorMsg(null);
-                if (error) clearError();
-              }}
-              placeholder="Email ou numéro de téléphone"
-              autoComplete="username"
-              className="w-full bg-transparent px-3 text-[13.5px] text-[#2B352C] placeholder:text-[#766D6E] focus:outline-none"
-            />
-          </label>
+        <div className="absolute inset-x-0 top-[15%] h-[30%] overflow-hidden">
+          <img src={ringsPhoto} alt="Deux alliances dorées parmi des roses blanches" className="h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#f8e9e6]/20 via-transparent to-[#f8e9e6]/15" />
+        </div>
 
-          {/* Mot de passe */}
-          <label className="relative flex items-center h-[52px] w-full rounded-[18px] bg-[#FFF9F8]/95 border border-[var(--farhati-blush-border)] shadow-[0_6px_16px_-8px_rgba(130,82,88,0.14)] px-3 focus-within:border-[var(--farhati-champagne)] transition-colors">
-            <span className="w-8 h-8 rounded-full bg-[#FCEEEF] flex items-center justify-center text-[#2B352C] shrink-0">
-              <Lock className="w-4 h-4" />
-            </span>
-            <input
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (errorMsg) setErrorMsg(null);
-                if (error) clearError();
-              }}
-              placeholder="Mot de passe"
-              autoComplete="current-password"
-              className="w-full bg-transparent px-3 text-[13.5px] text-[#2B352C] placeholder:text-[#766D6E] focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={
-                showPassword
-                  ? "Masquer le mot de passe"
-                  : "Afficher le mot de passe"
-              }
-              className="w-9 h-9 rounded-full flex items-center justify-center text-[#4D584C] hover:text-[var(--farhati-forest)] hover:bg-[#FCEEEF]/70 transition-colors cursor-pointer shrink-0"
-            >
-              {showPassword ? (
-                <Eye className="w-4 h-4" />
-              ) : (
-                <EyeOff className="w-4 h-4" />
-              )}
-            </button>
-          </label>
+        <div className="absolute inset-x-0 bottom-0 top-[37%] rounded-t-[34px] bg-[#fffdf8] shadow-[0_-12px_30px_-24px_rgba(88,55,53,.25)]">
+          <svg className="pointer-events-none absolute -top-[27px] left-0 h-9 w-full" viewBox="0 0 430 40" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 24C65 2 114 2 174 22c49 17 78 18 127 0C350 2 389 4 430 23V40H0Z" fill="#fffdf8" />
+          </svg>
 
-          {/* Se souvenir de moi */}
-          <div className="flex items-center justify-start pt-0.5 ps-0.5">
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={rememberMe}
-              onClick={() => setRememberMe((prev) => !prev)}
-              className="inline-flex items-center gap-2.5 cursor-pointer group"
-            >
-              <span
-                className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center border transition-colors ${
-                  rememberMe
-                    ? "bg-[var(--farhati-forest)] border-[var(--farhati-forest)] text-white"
-                    : "bg-[#FFF9F8] border-[#C9B7B8] text-transparent"
-                }`}
-              >
-                <Check className="w-3 h-3 stroke-[2.8]" />
-              </span>
-              <span className="text-[13px] font-medium text-[#2B352C] group-hover:text-[var(--farhati-forest)]">
-                Se souvenir de moi
-              </span>
-            </button>
-          </div>
+          <img src={floralCorner} alt="" aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 z-0 w-[28%] max-w-[128px] opacity-90" />
+          <img src={floralCorner} alt="" aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 z-0 w-[28%] max-w-[128px] -scale-x-100 opacity-90" />
 
-          {/* Inline Error Message */}
-          {(errorMsg || error) && (
-            <div
-              role="alert"
-              className="rounded-2xl bg-[#FDF1F2] border border-[#E7B6BC] px-3.5 py-2 text-center text-[12.5px] font-medium text-[#9B3B46]"
-            >
-              {errorMsg || error}
+          <div className="relative z-10 flex h-full flex-col px-6 pb-7 pt-7 sm:px-8">
+            <div className="text-center">
+              <h1 className="font-serif text-[25px] font-semibold leading-tight tracking-[-0.035em] text-[#354337]">
+                Heureuse de vous retrouver ! <Heart className="mb-1 inline h-[18px] w-[18px] text-[#c48f79]" strokeWidth={1.7} />
+              </h1>
+              <p className="mx-auto mt-2 max-w-[310px] text-[13px] leading-[1.45] text-[#59645a]">
+                Connectez-vous pour retrouver votre espace et continuer à organiser votre mariage.
+              </p>
             </div>
-          )}
 
-          {/* Bouton Se connecter */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="farhati-btn-primary w-full h-[48px] mt-1 text-[15px] font-medium inline-flex items-center justify-center cursor-pointer disabled:opacity-70"
-          >
-            {loading ? "Connexion..." : "Se connecter"}
-          </button>
+            <form onSubmit={handleSubmit} noValidate className="mt-5 flex flex-col gap-2.5">
+              <label className="flex h-[46px] items-center rounded-full border border-[#ead8d5] bg-[#fffdfa] px-3 shadow-[0_3px_9px_-6px_rgba(105,68,66,.28)] focus-within:border-[#c99c89]">
+                <Mail className="h-[17px] w-[17px] shrink-0 text-[#49594e]" strokeWidth={1.7} />
+                <input
+                  type="text"
+                  value={identifier}
+                  onChange={(e) => {
+                    setIdentifier(e.target.value);
+                    if (errorMsg) setErrorMsg(null);
+                    if (error) clearError();
+                  }}
+                  placeholder="Adresse e-mail"
+                  autoComplete="username"
+                  aria-label="Adresse e-mail ou téléphone"
+                  className="w-full bg-transparent px-2.5 text-[13px] text-[#384239] placeholder:text-[#8a8581] focus:outline-none"
+                />
+              </label>
 
-          {/* Séparateur ou */}
-          <div className="flex items-center gap-3 py-1">
-            <span className="flex-1 h-px bg-[#DFC8CA]" />
-            <span className="text-[13px] font-semibold text-[#2B352C]">ou</span>
-            <span className="flex-1 h-px bg-[#DFC8CA]" />
+              <label className="flex h-[46px] items-center rounded-full border border-[#ead8d5] bg-[#fffdfa] px-3 shadow-[0_3px_9px_-6px_rgba(105,68,66,.28)] focus-within:border-[#c99c89]">
+                <Lock className="h-[17px] w-[17px] shrink-0 text-[#49594e]" strokeWidth={1.7} />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errorMsg) setErrorMsg(null);
+                    if (error) clearError();
+                  }}
+                  placeholder="Mot de passe"
+                  autoComplete="current-password"
+                  className="w-full bg-transparent px-2.5 text-[13px] text-[#384239] placeholder:text-[#8a8581] focus:outline-none"
+                />
+                <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#657067]">
+                  {showPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                </button>
+              </label>
+
+              <div className="flex justify-end">
+                <button type="button" onClick={() => navigate("mot-de-passe-oublie")} className="py-0.5 text-[11px] font-semibold text-[#405142] hover:underline">
+                  Mot de passe oublié ?
+                </button>
+              </div>
+
+              {(errorMsg || error) && (
+                <div role="alert" className="rounded-xl border border-[#e7b6bc] bg-[#fdf1f2] px-3 py-2 text-center text-[12px] font-medium text-[#9b3b46]">
+                  {errorMsg || error}
+                </div>
+              )}
+
+              <button type="submit" disabled={loading} className="mt-0.5 inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#34463a] text-[14px] font-medium text-white shadow-[0_5px_14px_-8px_rgba(30,49,36,.6)] transition-colors hover:bg-[#293a30] disabled:opacity-70">
+                {loading ? "Connexion..." : <>Se connecter <span aria-hidden="true" className="text-[18px] leading-none">→</span></>}
+              </button>
+            </form>
+
+            <footer className="mt-auto flex flex-col items-center pb-1 pt-5 text-center">
+              <div className="mb-4 flex w-full items-center justify-center gap-3 text-[#c48f79]">
+                <span className="h-px w-12 bg-[#e8d4ca]" />
+                <Heart className="h-4 w-4" strokeWidth={1.6} />
+                <span className="h-px w-12 bg-[#e8d4ca]" />
+              </div>
+              <p className="text-[11.5px] text-[#59645a]">
+                Vous n&apos;avez pas encore de compte ?{" "}
+                <button type="button" onClick={() => { setSelectedProfileType(null); navigate("commencer"); }} className="font-bold text-[#354337] hover:underline">
+                  Créer un compte
+                </button>
+              </p>
+            </footer>
           </div>
-
-          {/* Boutons Google & Facebook */}
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={handleSocialClick}
-              className="h-[46px] rounded-[16px] bg-[#FFFDFC]/95 border border-[var(--farhati-blush-border)] shadow-[0_6px_16px_-10px_rgba(130,82,88,0.18)] hover:border-[var(--farhati-champagne)] flex items-center justify-center gap-2 text-[13.5px] font-semibold text-[#2B352C] active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <GoogleIcon />
-              <span>Google</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSocialClick}
-              className="h-[46px] rounded-[16px] bg-[#FFFDFC]/95 border border-[var(--farhati-blush-border)] shadow-[0_6px_16px_-10px_rgba(130,82,88,0.18)] hover:border-[var(--farhati-champagne)] flex items-center justify-center gap-2 text-[13.5px] font-semibold text-[#2854A8] active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <FacebookIcon />
-              <span>Facebook</span>
-            </button>
-          </div>
-
-          {socialNotice && (
-            <p
-              role="status"
-              className="text-center text-[12px] font-medium text-[var(--farhati-forest)] bg-[#FFF9F8]/90 border border-[var(--farhati-blush-border)] rounded-full py-1 px-3 mx-auto"
-            >
-              {socialNotice}
-            </p>
-          )}
-        </form>
-
-        {/* Footer Links */}
-        <footer className="relative z-10 flex flex-col items-center text-center gap-3 pb-1">
-          <button
-            type="button"
-            onClick={() => navigate("mot-de-passe-oublie")}
-            className="text-[13px] font-medium text-[#2B352C] underline underline-offset-2 hover:text-[var(--farhati-forest)] transition-colors cursor-pointer"
-          >
-            Mot de passe oublié ?
-          </button>
-
-          <p className="text-[12.5px] text-[#4D584C]">
-            Vous n&apos;avez pas de compte ?{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedProfileType(null);
-                navigate("commencer");
-              }}
-              className="font-bold text-[#2B352C] hover:text-[var(--farhati-forest)] hover:underline transition-colors cursor-pointer"
-            >
-              Créer un compte
-            </button>
-          </p>
-        </footer>
+        </div>
       </section>
     </main>
   );
