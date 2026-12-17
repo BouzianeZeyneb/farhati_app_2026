@@ -1,12 +1,11 @@
 import React, {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { CollaborationReactContext } from "./collaborationReactContext";
 import type {
   CollabPermissions,
   CollabSettings,
@@ -44,7 +43,7 @@ export interface MemberTargetRequest {
   suggestionId?: string;
 }
 
-interface CollaborationContextValue {
+export interface CollaborationContextValue {
   user: CollabUser | null;
   sessionRestoring: boolean;
   selectedProfileType: SelectedProfileChoice;
@@ -299,10 +298,6 @@ interface CollaborationContextValue {
   setMemberTarget: (target: MemberTargetRequest | null) => void;
 }
 
-const CollaborationContext = createContext<CollaborationContextValue | null>(
-  null
-);
-
 function extractInviteTokenFromLocation(): string | null {
   try {
     const searchParams = new URLSearchParams(window.location.search);
@@ -325,6 +320,7 @@ function extractInviteTokenFromLocation(): string | null {
   return null;
 }
 
+// Collaboration context is kept stable across provider refreshes.
 export function extractTokenFromInput(rawInput: string): string {
   const trimmed = rawInput.trim();
   if (!trimmed) return "";
@@ -2262,14 +2258,14 @@ export function CollaborationProvider({
   );
 
   return (
-    <CollaborationContext.Provider value={value}>
+    <CollaborationReactContext.Provider value={value}>
       {children}
-    </CollaborationContext.Provider>
+    </CollaborationReactContext.Provider>
   );
 }
 
 export function useCollaboration(): CollaborationContextValue {
-  const ctx = useContext(CollaborationContext);
+  const ctx = React.useContext(CollaborationReactContext);
   if (!ctx) {
     throw new Error(
       "useCollaboration doit être utilisé à l'intérieur de CollaborationProvider"

@@ -12,9 +12,11 @@ import {
   Layers,
   Minus,
   PackageCheck,
+  Palette,
   Pencil,
   Plus,
   Search,
+  Shirt,
   ShoppingBag,
   Sparkles,
   Tag,
@@ -38,7 +40,8 @@ import {
   getLocalizedCategoryLabel,
   getTrousseauCopy,
 } from "../i18n/trousseau";
-import { useNavigation, type RouteId, type RouteScreenProps } from "../routes";
+import type { RouteId, RouteScreenProps } from "../routes";
+import { useNavigation } from "../navigationContext";
 import {
   useFarhatiStore,
   type StoreTrousseauCategory,
@@ -54,6 +57,7 @@ import {
   mergeDuplicateVariants,
   validateVariantAllocation,
 } from "../utils/trousseauVariants";
+import { analyzeTrousseauColors } from "../utils/trousseauColorHarmony";
 
 /* ============================================================
    CONSTANTES VISUELLES & ÉTAT DE NAVIGATION INTER-ÉCRANS
@@ -519,6 +523,10 @@ export function TrousseauDashboardScreen({
       progressionPercent,
     };
   }, [data.trousseau]);
+  const hasAnyColorInfo = useMemo(
+    () => analyzeTrousseauColors(data.trousseau).length > 0,
+    [data.trousseau]
+  );
 
   return (
     <div
@@ -627,6 +635,44 @@ export function TrousseauDashboardScreen({
 
             <button
               type="button"
+              onClick={() => navigate("trousseau-harmonie-couleurs")}
+              className="w-full rounded-2xl border border-[var(--farhati-blush-border)] bg-gradient-to-r from-[#FFFDFB] via-[#F9ECE9] to-[#F3EAE1] px-4 py-3 text-start shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--farhati-champagne)]"
+            >
+              <span className="flex items-center gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/85 text-[var(--farhati-forest)] shadow-sm">
+                  <Palette className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-[15px] font-semibold text-[var(--farhati-forest)]">Harmonie des couleurs</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-[var(--farhati-ink-muted)]">
+                    {hasAnyColorInfo
+                      ? "Explorez votre palette et des associations avec vos articles."
+                      : "Renseignez les couleurs de vos articles pour découvrir votre palette."}
+                  </span>
+                </span>
+                <ForwardArrow className="h-4 w-4 shrink-0 text-[var(--farhati-champagne)]" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate("trousseau-looks")}
+              className="w-full rounded-2xl border border-[var(--farhati-blush-border)] bg-gradient-to-r from-[#FFF9F8] to-[#F8E9E7] px-4 py-3 text-start shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--farhati-champagne)]"
+            >
+              <span className="flex items-center gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/85 text-[var(--farhati-forest)] shadow-sm">
+                  <Shirt className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-[15px] font-semibold text-[var(--farhati-forest)]">Mix &amp; Match · Mes Looks</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-[var(--farhati-ink-muted)]">Composez et gardez vos associations préférées à partir de votre trousseau.</span>
+                </span>
+                <ForwardArrow className="h-4 w-4 shrink-0 text-[var(--farhati-champagne)]" />
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => navigate("trousseau-categories")}
               className="farhati-btn-primary w-full min-h-[46px] px-6 py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
             >
@@ -640,11 +686,6 @@ export function TrousseauDashboardScreen({
   );
 }
 
-/* ============================================================
-   ÉCRAN 2 : MES CATÉGORIES (#/trousseau-categories)
-   Cartes illustrées, nombre d'articles, recherche, filtres,
-   bouton "Ajouter un article" et bouton "Gérer les catégories"
-   ============================================================ */
 export function TrousseauCategoriesScreen({ navigate }: RouteScreenProps) {
   const { data } = useFarhatiStore();
   const lang = data.profil.language || "fr";

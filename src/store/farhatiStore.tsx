@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { FarhatiStoreContext } from "./farhatiStoreContext";
 import { INITIAL_FARHATI_STATE } from "../data/initialData";
-import { EDITORIAL_INSPIRATIONS } from "../data/editorialInspirations";
 import type {
   AppNotification,
   InspirationItem,
@@ -21,19 +21,16 @@ import {
   normalizeVariant,
   type TrousseauVariant,
 } from "../utils/trousseauVariants";
+import {
+  removeTrousseauItemReference,
+  updateTrousseauLookRecord,
+} from "../utils/trousseauLooks";
 import { computeNotifications } from "../utils/notifications";
 
 export type { TrousseauVariant };
 
+// Store context is kept in a stable module across Vite refreshes.
 export const FARHATI_STORE_KEY = "farhati_app_store_v1";
-
-function withEditorialInspirationDefaults(inspirations: InspirationItem[]) {
-  const existingIds = new Set(inspirations.map((item) => item.id));
-  return [
-    ...inspirations,
-    ...EDITORIAL_INSPIRATIONS.filter((item) => !existingIds.has(item.id)),
-  ];
-}
 
 export type StoreTrousseauCategory =
   | "tenues"
@@ -81,6 +78,14 @@ export interface StoreTrousseauItem {
   imageUrl?: string;
   notes?: string;
   sharedWithFamily?: boolean;
+  createdAt: string;
+}
+
+export interface StoreTrousseauLook {
+  id: string;
+  name: string;
+  occasion: string;
+  itemIds: string[];
   createdAt: string;
 }
 
@@ -926,6 +931,7 @@ export const DEFAULT_NOTIFICATION_STATE: StoreNotificationsState = {
 
 export interface FarhatiStoreData {
   trousseau: StoreTrousseauItem[];
+  trousseauLooks: StoreTrousseauLook[];
   trousseauCategories: TrousseauCategoryDef[];
   trousseauBudgetDA: number;
   beddingMeasures: TrousseauBeddingMeasures;
@@ -1004,6 +1010,12 @@ export interface FarhatiStoreContextValue {
     status: TrousseauItemStatus
   ) => void;
   deleteTrousseauItem: (id: string) => void;
+  addTrousseauLook: (look: Omit<StoreTrousseauLook, "id" | "createdAt">) => void;
+  updateTrousseauLook: (
+    id: string,
+    patch: Partial<Pick<StoreTrousseauLook, "name" | "occasion" | "itemIds">>
+  ) => void;
+  deleteTrousseauLook: (id: string) => void;
   addTrousseauCategory: (label: string) => TrousseauCategoryDef;
   renameTrousseauCategory: (categoryId: string, label: string) => void;
   deleteTrousseauCategory: (categoryId: string) => void;
@@ -1224,6 +1236,7 @@ export const DEFAULT_JOUR_J_KIT: StoreJourJKitItem[] = [
 
 export const EMPTY_FARHATI_STORE: FarhatiStoreData = {
   trousseau: INITIAL_TROUSSEAU_ITEMS,
+  trousseauLooks: [],
   trousseauCategories: DEFAULT_TROUSSEAU_CATEGORIES,
   trousseauBudgetDA: 250000,
   beddingMeasures: {
@@ -1241,7 +1254,7 @@ export const EMPTY_FARHATI_STORE: FarhatiStoreData = {
   taches: [],
   evenements: [],
   notes: [],
-  inspirations: withEditorialInspirationDefaults(INITIAL_FARHATI_STATE.inspirations),
+  inspirations: INITIAL_FARHATI_STATE.inspirations,
   customInspirationCategories: [],
   customLists: [],
   preferences: { favoriteColors: [], modestStyle: "", skincareHairNote: "" },
@@ -1414,6 +1427,9 @@ function loadStoreFromStorage(): FarhatiStoreData {
 
     return {
       trousseau,
+      trousseauLooks: Array.isArray(parsed.trousseauLooks)
+        ? parsed.trousseauLooks.filter((look) => look && typeof look.id === "string" && Array.isArray(look.itemIds))
+        : [],
       trousseauCategories: mergedCats,
       trousseauCategoriesInitialized: true,
       trousseauBudgetDA:
@@ -1451,11 +1467,9 @@ function loadStoreFromStorage(): FarhatiStoreData {
       taches: Array.isArray(parsed.taches) ? parsed.taches : [],
       evenements: Array.isArray(parsed.evenements) ? parsed.evenements : [],
       notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-      inspirations: withEditorialInspirationDefaults(
-        Array.isArray(parsed.inspirations)
-          ? parsed.inspirations
-          : INITIAL_FARHATI_STATE.inspirations
-      ),
+      inspirations: Array.isArray(parsed.inspirations)
+        ? parsed.inspirations
+        : INITIAL_FARHATI_STATE.inspirations,
       customInspirationCategories: Array.isArray(parsed.customInspirationCategories)
         ? parsed.customInspirationCategories
         : [],
@@ -1533,8 +1547,6 @@ function loadStoreFromStorage(): FarhatiStoreData {
     return EMPTY_FARHATI_STORE;
   }
 }
-
-const FarhatiStoreContext = createContext<FarhatiStoreContextValue | null>(null);
 
 export function FarhatiStoreProvider({
   children,
@@ -1760,7 +1772,23 @@ export function FarhatiStoreProvider({
         setData((prev) => ({
           ...prev,
           trousseau: prev.trousseau.filter((item) => item.id !== id),
+          trousseauLooks: removeTrousseauItemReference(prev.trousseauLooks, id),
         })),
+      addTrousseauLook: (look) =>
+        setData((prev) => ({
+          ...prev,
+          trousseauLooks: [
+            { ...look, id: `look-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, createdAt: new Date().toISOString() },
+            ...prev.trousseauLooks,
+          ],
+        })),
+      updateTrousseauLook: (id, patch) =>
+        setData((prev) => ({
+          ...prev,
+          trousseauLooks: updateTrousseauLookRecord(prev.trousseauLooks, id, patch),
+        })),
+      deleteTrousseauLook: (id) =>
+        setData((prev) => ({ ...prev, trousseauLooks: prev.trousseauLooks.filter((look) => look.id !== id) })),
       addTrousseauCategory: (label) => {
         const cleanLabel = label.trim();
         const slug = cleanLabel
@@ -3070,7 +3098,7 @@ export function FarhatiStoreProvider({
 }
 
 export function useFarhatiStore(): FarhatiStoreContextValue {
-  const ctx = useContext(FarhatiStoreContext);
+  const ctx = React.useContext(FarhatiStoreContext);
   if (!ctx) {
     throw new Error(
       "useFarhatiStore doit être utilisé à l'intérieur de FarhatiStoreProvider"

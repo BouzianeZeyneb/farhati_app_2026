@@ -1,12 +1,11 @@
 import React, {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { MonEspaceReactContext } from "./monEspaceReactContext";
 import type {
   AutoLockMinutes,
   BiometricCapability,
@@ -38,6 +37,7 @@ import imgRobes from "../assets/images/cat_robe_ceremonie.jpg";
 import imgBouquet from "../assets/images/farhati_decor_homeware_1796311308275.jpg";
 import imgRings from "../assets/images/farhati_wedding_rings_1796687922708.jpg";
 
+// Mon Espace context is kept stable across provider refreshes.
 export function buildDefaultMonEspaceData(
   brideName = "",
   weddingDate = ""
@@ -174,7 +174,7 @@ export function buildDefaultMonEspaceData(
   };
 }
 
-interface MonEspaceContextValue {
+export interface MonEspaceContextValue {
   loadingMeta: boolean;
   hasPinConfigured: boolean;
   isLocked: boolean;
@@ -243,8 +243,6 @@ interface MonEspaceContextValue {
   toggleMemoryFavorite: (id: string) => Promise<void>;
   deleteMemory: (id: string) => Promise<void>;
 }
-
-const MonEspaceContext = createContext<MonEspaceContextValue | null>(null);
 
 export function MonEspaceProvider({ children }: { children: React.ReactNode }) {
   const [loadingMeta, setLoadingMeta] = useState(true);
@@ -618,14 +616,14 @@ export function MonEspaceProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <MonEspaceContext.Provider value={value}>
+    <MonEspaceReactContext.Provider value={value}>
       {children}
-    </MonEspaceContext.Provider>
+    </MonEspaceReactContext.Provider>
   );
 }
 
 export function useMonEspace(): MonEspaceContextValue {
-  const ctx = useContext(MonEspaceContext);
+  const ctx = React.useContext(MonEspaceReactContext);
   if (!ctx) {
     throw new Error(
       "useMonEspace doit être utilisé à l'intérieur de MonEspaceProvider"

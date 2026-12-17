@@ -2,6 +2,16 @@
 
 @layer base {
   :root {
+    /* Profile Choice & Harmonized Design Tokens */
+    --primary: #F8DFE1;
+    --background: #FFF8F8;
+    --secondary: #EAC7A5;
+    --border: #ECD7D4;
+    --dark-green: #2C3730;
+    --text-secondary: #7D817D;
+    --light-pink: #F2E1E0;
+    --taupe: #C7B6AA;
+
     /* Bridal Luxury Palette */
     --farhati-ivory: #FAF6EF;
     --farhati-cream: #FFFDF9;

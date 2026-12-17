@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import farhatiWeddingRings from "../assets/images/farhati_wedding_rings_1796687922708.jpg";
 import { FloralCorner } from "../components/FarhatiArtwork";
+import { FarhatiHeartLogo } from "../components/BienvenueArtwork";
 import { Modal } from "../components/Modal";
 import type { RouteId } from "../routes";
 import { useCollaboration } from "../store/collaborationContext";
@@ -29,19 +30,6 @@ interface InscriptionErrors {
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function normalizeAlgerianPhone(value: string): string | null {
-  const trimmed = value.trim();
-  if (!/^[+\d\s().-]+$/.test(trimmed)) return null;
-  if ((trimmed.match(/\+/g) || []).length > 1 || (trimmed.includes("+") && !trimmed.startsWith("+"))) return null;
-  const digits = trimmed.replace(/\D/g, "");
-  let normalized: string;
-  if (digits.startsWith("00213")) normalized = `+${digits.slice(2)}`;
-  else if (digits.startsWith("213")) normalized = `+${digits}`;
-  else if (digits.startsWith("0")) normalized = `+213${digits.slice(1)}`;
-  else return null;
-  return /^\+213[567]\d{8}$/.test(normalized) ? normalized : null;
-}
 
 export function InscriptionScreen({
   navigate,
@@ -76,16 +64,12 @@ export function InscriptionScreen({
 
   const dateInputRef = useRef<HTMLInputElement | null>(null);
 
-  const hasMinLen = password.length >= 6;
-  const hasLetter = /\p{L}/u.test(password);
+  const hasMinLen = password.length >= 8;
+  const hasUppercase = /[A-Z]/.test(password);
   const hasDigit = /\d/.test(password);
-  const isStrongPass = hasMinLen && hasLetter && hasDigit;
+  const isStrongPass = hasMinLen && hasUppercase && hasDigit;
 
   const isMember = selectedProfileType === "member";
-
-  useEffect(() => {
-    clearError();
-  }, [clearError]);
 
   useEffect(() => {
     if (!selectedProfileType) {
@@ -137,16 +121,15 @@ export function InscriptionScreen({
       nextErrors.email = "Veuillez saisir un email valide";
     }
 
-    const normalizedPhone = normalizeAlgerianPhone(phone);
-    if (!normalizedPhone) {
-      nextErrors.phone = "Numéro algérien invalide. Exemple : 0551234567 ou +213551234567";
+    if (!phone.trim() || phone.replace(/\D/g, "").length < 8) {
+      nextErrors.phone = "Veuillez saisir un numéro de téléphone valide";
     }
 
     if (!password) {
       nextErrors.password = "Veuillez saisir un mot de passe";
     } else if (!isStrongPass) {
       nextErrors.password =
-        "Le mot de passe doit contenir au moins 6 caractères, une lettre et un chiffre";
+        "Au moins 8 caractères, 1 lettre majuscule et 1 chiffre requis";
     }
 
     if (!confirmPassword) {
@@ -171,9 +154,9 @@ export function InscriptionScreen({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       name: cleanFullName,
-      email: email.trim().toLowerCase(),
-      phone: normalizedPhone!,
-      emailOrPhone: email.trim().toLowerCase(),
+      email: email.trim(),
+      phone: phone.trim(),
+      emailOrPhone: email.trim(),
       weddingDate: !isMember && weddingDate ? weddingDate : undefined,
       password,
       profileType: isMember ? "MEMBRE" : "MARIÉE",
@@ -191,7 +174,7 @@ export function InscriptionScreen({
     <main className="min-h-[100dvh] w-full farhati-silk-bg flex items-center justify-center sm:py-4 sm:px-4">
       <section
         aria-label="Inscription FARHATI"
-        className="relative w-full min-h-[100dvh] sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(110,72,78,0.20)] sm:border sm:border-[var(--farhati-blush-border)] farhati-blush-bg flex flex-col"
+        className="relative w-full min-h-[100dvh] overflow-hidden farhati-blush-bg flex flex-col sm:min-h-[min(1000px,calc(100dvh-32px))] sm:w-[min(560px,94vw)] sm:rounded-[36px] sm:border sm:border-[var(--border)] sm:shadow-[0_28px_72px_-20px_rgba(110,72,78,0.20)]"
       >
         <FloralCorner
           position="bottom-right"
@@ -199,7 +182,7 @@ export function InscriptionScreen({
         />
 
         {/* Scrollable Inner Container for Mobile Ergonomics */}
-        <div className="relative z-10 flex-1 overflow-y-auto px-5 pt-4 pb-5 flex flex-col justify-between">
+        <div className="relative z-10 flex-1 overflow-y-auto px-5 pt-4 pb-5 flex flex-col justify-between sm:px-7 sm:py-7">
           {/* Header Bar */}
           <header className="flex items-center justify-between">
             <button
@@ -211,9 +194,10 @@ export function InscriptionScreen({
               <ChevronLeft className="w-6 h-6" />
             </button>
 
-            <h1 className="text-[18px] font-semibold text-[#222D23] tracking-tight">
-              Créer un compte
-            </h1>
+            <div className="flex flex-col items-center gap-1">
+              <FarhatiHeartLogo />
+              <h1 className="text-[18px] font-semibold text-[var(--dark-green)] tracking-tight">Cr&eacute;er un compte</h1>
+            </div>
 
             <span
               className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold ${
@@ -347,14 +331,6 @@ export function InscriptionScreen({
                     setEmail(e.target.value);
                     clearErrorField("email");
                   }}
-                  onBlur={() => {
-                    if (email.trim() && !EMAIL_REGEX.test(email.trim())) {
-                      setErrors((prev) => ({
-                        ...prev,
-                        email: "Veuillez saisir une adresse email valide",
-                      }));
-                    }
-                  }}
                   placeholder="Adresse email"
                   autoComplete="email"
                   className="w-full bg-transparent px-2.5 text-[13px] text-[#2B352C] placeholder:text-[#766D6E] focus:outline-none"
@@ -385,14 +361,6 @@ export function InscriptionScreen({
                   onChange={(e) => {
                     setPhone(e.target.value);
                     clearErrorField("phone");
-                  }}
-                  onBlur={() => {
-                    if (phone && !normalizeAlgerianPhone(phone)) {
-                      setErrors((prev) => ({
-                        ...prev,
-                        phone: "Numéro algérien invalide. Exemple : 0551234567 ou +213551234567",
-                      }));
-                    }
                   }}
                   placeholder="Numéro de téléphone"
                   autoComplete="tel"
@@ -475,8 +443,8 @@ export function InscriptionScreen({
               {/* Password Strength Rules Indicator */}
               <div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 ps-1">
                 {[
-                  { ok: hasMinLen, label: "6 caractères min." },
-                  { ok: hasLetter, label: "1 lettre" },
+                  { ok: hasMinLen, label: "8 caractères min." },
+                  { ok: hasUppercase, label: "1 majuscule" },
                   { ok: hasDigit, label: "1 chiffre" },
                 ].map((rule) => (
                   <span

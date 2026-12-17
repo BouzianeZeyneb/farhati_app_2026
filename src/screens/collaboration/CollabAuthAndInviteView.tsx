@@ -20,7 +20,7 @@ import {
   FarhatiBlushHeader,
   FarhatiBlushSurface,
 } from "../../components/FarhatiBlushUI";
-import { useNavigation } from "../../routes";
+import { useNavigation } from "../../navigationContext";
 import { useCollaboration } from "../../store/collaborationContext";
 
 const ROLE_LABELS: Record<"admin" | "member" | "viewer", string> = {

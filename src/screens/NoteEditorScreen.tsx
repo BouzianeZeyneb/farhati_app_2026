@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ImagePlus, Trash2, X } from "lucide-react";
 import { FloralDecor } from "../components/FloralDecor";
 import { HeartDividerFlourish } from "../components/NotesArtwork";
-import { useNavigation, type RouteScreenProps } from "../routes";
+import type { RouteScreenProps } from "../routes";
+import { useNavigation } from "../navigationContext";
 import { useFarhatiStore } from "../store/farhatiStore";
 
 function resizeImageToMax800(file: File): Promise<string> {

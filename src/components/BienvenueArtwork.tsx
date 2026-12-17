@@ -1,5 +1,17 @@
 import React from "react";
 
+export function FarhatiHeartLogo() {
+  return (
+    <div className="flex flex-col items-center text-center select-none">
+      <svg viewBox="0 0 72 62" className="h-12 w-14" aria-hidden="true">
+        <path d="M36 55 8.5 29C-5 14 14-2 28 9l8 7 8-7C58-2 77 14 63.5 29Z" fill="none" stroke="var(--secondary)" strokeWidth="2.6" strokeLinejoin="round" />
+        <path d="M36 16c-6 7-9 12-9 18a9 9 0 0 0 18 0c0-6-3-11-9-18Z" fill="none" stroke="var(--secondary)" strokeWidth="1.8" />
+      </svg>
+      <span className="font-display text-[29px] sm:text-[32px] leading-none font-medium tracking-[0.2em] text-[var(--dark-green)] mt-1">FARHATI</span>
+    </div>
+  );
+}
+
 /* Golden filigree crown + spaced FARHATI serif logo matching the Bienvenue reference */
 export function BienvenueCrownLogo() {
   return (

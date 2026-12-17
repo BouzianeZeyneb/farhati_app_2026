@@ -10,116 +10,19 @@ import {
   Mail,
   ShieldCheck,
 } from "lucide-react";
-import { BienvenueCrownLogo } from "../components/BienvenueArtwork";
+import { FarhatiHeartLogo } from "../components/BienvenueArtwork";
 import { CollabInviteEnvelopeSVG } from "../components/CollaborationArtwork";
-import { FloralCorner } from "../components/FarhatiArtwork";
 import type { RouteId } from "../routes";
 import { useCollaboration } from "../store/collaborationContext";
 import { MemberJoinFlowScreen } from "./member/MemberJoinScreens";
+import brideProfileImage from "../assets/images/profile_choice_bride.jpg";
+import memberProfileImage from "../assets/images/profile_choice_member_photo.png";
+import topRoses from "../assets/images/floral_roses_top_right.png";
+import bottomRoses from "../assets/images/floral_roses_bottom_left.png";
 
 /* =========================================================================
    Shared Decorative Artworks (FARHATI Blush / Ivory / Forest / Gold)
    ========================================================================= */
-
-function ProfilePortraitSVG({ variant }: { variant: "bride" | "member" }) {
-  const isBride = variant === "bride";
-  const scarfMain = isBride ? "#FBF4F3" : "#F3EBDC";
-  const scarfFold = isBride ? "#EED7DA" : "#E3D6C1";
-  const haloBg = isBride ? "#FCEEEF" : "#F7F2E8";
-
-  return (
-    <svg viewBox="0 0 120 124" className="w-24 h-24 mx-auto" aria-hidden="true">
-      <defs>
-        <radialGradient id={`halo-${variant}`} cx="50%" cy="48%" r="50%">
-          <stop offset="0%" stopColor={haloBg} />
-          <stop offset="100%" stopColor="#FFFDFB" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={`skin-${variant}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FCE4D4" />
-          <stop offset="100%" stopColor="#EDBFA7" />
-        </linearGradient>
-      </defs>
-
-      <circle cx="60" cy="60" r="54" fill={`url(#halo-${variant})`} />
-
-      {/* Outer Hijab Drape */}
-      <path
-        d="M28 112 C30 82, 42 74, 60 74 C78 74, 90 82, 92 112 Z"
-        fill={scarfMain}
-        stroke="#DFCBBF"
-        strokeWidth="1"
-      />
-      <path
-        d="M36 52 C36 28, 84 28, 84 52 C86 68, 78 86, 60 88 C42 86, 34 68, 36 52 Z"
-        fill={scarfMain}
-        stroke="#DFCBBF"
-        strokeWidth="1"
-      />
-
-      {/* Face */}
-      <ellipse
-        cx={isBride ? 63 : 60}
-        cy="54"
-        rx="16"
-        ry="19"
-        fill={`url(#skin-${variant})`}
-      />
-      {/* Gentle brows & eyes */}
-      <path
-        d={isBride ? "M56 49 Q60 46 65 48" : "M50 48 Q54 46 57 48"}
-        fill="none"
-        stroke="#4B372E"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path
-        d={isBride ? "M68 48 Q72 46 75 49" : "M63 48 Q66 46 70 48"}
-        fill="none"
-        stroke="#4B372E"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <circle cx={isBride ? 61 : 54} cy="53" r="1.4" fill="#3D2C24" />
-      <circle cx={isBride ? 71 : 66} cy="53" r="1.4" fill="#3D2C24" />
-      <path
-        d={isBride ? "M63 63 Q67 65.5 71 63" : "M56 63 Q60 65.5 64 63"}
-        fill="none"
-        stroke="#C57D73"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-
-      {/* Inner Hijab Fold */}
-      <path
-        d="M36 52 C39 32, 81 32, 84 52 C74 39, 48 40, 42 58 C39 68, 46 80, 62 84 C50 92, 34 80, 36 52 Z"
-        fill="#FFFFFF"
-        stroke={scarfFold}
-        strokeWidth="0.9"
-      />
-      <path
-        d="M42 84 Q60 96 78 84 Q70 98 60 100 Q50 98 42 84 Z"
-        fill={scarfFold}
-        opacity="0.7"
-      />
-
-      {/* Subtle bridal pearl crown accent for Mariée */}
-      {isBride && (
-        <g transform="translate(46, 20)">
-          <path
-            d="M4 14 L8 6 L14 11 L18 4 L22 11 L28 6 L31 14"
-            fill="none"
-            stroke="#C9A35A"
-            strokeWidth="1.4"
-            strokeLinejoin="round"
-          />
-          <circle cx="18" cy="3.5" r="1.7" fill="#E6C984" />
-          <circle cx="8" cy="5.5" r="1.3" fill="#E6C984" />
-          <circle cx="28" cy="5.5" r="1.3" fill="#E6C984" />
-        </g>
-      )}
-    </svg>
-  );
-}
 
 function SmsPhoneIllustrationSVG() {
   return (
@@ -194,28 +97,21 @@ function SuccessCheckBadgeSVG() {
 function AuthShell({
   label,
   children,
+  wide = false,
 }: {
   label: string;
   children: React.ReactNode;
+  wide?: boolean;
 }) {
   return (
-    <main className="min-h-[100dvh] w-full farhati-silk-bg flex items-center justify-center sm:py-4 sm:px-4">
+    <main className="min-h-[100dvh] w-full farhati-blush-bg flex items-center justify-center sm:py-4 sm:px-4">
       <section
         aria-label={label}
-        className="relative w-full min-h-[100dvh] sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(110,72,78,0.20)] sm:border sm:border-[var(--farhati-blush-border)] farhati-blush-bg flex flex-col justify-between px-6 pt-6 pb-6"
+        className={`relative w-full min-h-[100dvh] overflow-hidden sm:shadow-[0_28px_72px_-20px_rgba(110,72,78,0.20)] sm:border sm:border-[var(--border)] farhati-blush-bg flex flex-col justify-between px-6 pt-6 pb-6 ${wide ? "sm:min-h-[min(1000px,calc(100dvh-32px))] sm:w-[min(560px,94vw)] sm:rounded-[36px] sm:px-8 sm:py-8" : "sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] sm:rounded-[34px]"}`}
       >
-        <FloralCorner
-          position="top-right"
-          className="absolute top-2 w-28 h-24 opacity-90"
-        />
-        <FloralCorner
-          position="bottom-left"
-          className="absolute w-24 h-20 opacity-85"
-        />
-        <FloralCorner
-          position="bottom-right"
-          className="absolute w-24 h-20 opacity-85"
-        />
+        <img src={topRoses} alt="" className="pointer-events-none absolute -right-12 -top-10 z-0 w-56 opacity-95 sm:w-72 lg:w-80" />
+        <img src={bottomRoses} alt="" className="pointer-events-none absolute -bottom-12 -left-10 z-0 w-48 opacity-95 sm:w-64 lg:w-72" />
+        <img src={bottomRoses} alt="" className="pointer-events-none absolute -bottom-12 -right-10 z-0 w-44 scale-x-[-1] opacity-90 sm:w-60 lg:w-64" />
         <div className="relative z-10 flex-1 overflow-y-auto flex flex-col justify-between">
           {children}
         </div>
@@ -240,160 +136,66 @@ export function CommencerScreen({
   navigate: (to: RouteId) => void;
   goBack?: () => void;
 }) {
-  const { selectedProfileType, setSelectedProfileType } = useCollaboration();
-  const [choiceHint, setChoiceHint] = useState<string | null>(null);
-
-  const chooseRole = (role: "bride" | "member") => {
+  const { setSelectedProfileType } = useCollaboration();
+  const continueAs = (role: "bride" | "member") => {
     setSelectedProfileType(role);
-    setChoiceHint(null);
-  };
-
-  const handleContinue = () => {
-    if (!selectedProfileType) {
-      setChoiceHint(
-        "Veuillez sélectionner « Je suis la Mariée » ou « Je suis un Membre » pour continuer."
-      );
-      return;
-    }
-    navigate(
-      sessionStorage.getItem("farhati:auth-mode") === "login"
-        ? "connexion"
-        : "inscription"
-    );
+    navigate("inscription");
   };
 
   return (
-    <AuthShell label="Choix du profil FARHATI">
-      <header className="flex items-center justify-between pt-1">
-        <button
-          type="button"
-          onClick={() => navigate("connexion")}
-          aria-label="Retour à la connexion"
-          className="w-9 h-9 -ms-1 rounded-full flex items-center justify-center text-[#222D23] hover:bg-[#FFF9F8]/70 cursor-pointer"
-        >
-          <ChevronLeft className="w-6 h-6" />
+    <AuthShell label="Choix du profil FARHATI" wide>
+      <header className="relative z-10 flex items-center justify-between pt-1">
+        <button type="button" onClick={() => navigate("connexion")} aria-label="Retour &agrave; la connexion" className="grid h-10 w-10 place-items-center rounded-full text-[var(--dark-green)] hover:bg-[var(--primary)] cursor-pointer">
+          <ChevronLeft className="h-6 w-6" />
         </button>
-        <span className="text-[12px] font-semibold text-[#6A7468]">
-          Nouveau compte
-        </span>
-        <span className="w-9" aria-hidden="true" />
+        <span className="text-xs font-semibold tracking-wide text-[var(--text-secondary)]">Nouveau compte</span>
+        <span className="w-10" aria-hidden="true" />
       </header>
 
-      <div className="flex flex-col items-center text-center pt-1">
-        <BienvenueCrownLogo />
-        <h1 className="font-display text-[25px] font-bold text-[#222D23] leading-snug mt-2">
-          Choisissez votre profil
-        </h1>
-        <p className="text-[12.5px] text-[#4E5A4E] mt-1 max-w-[270px]">
-          Sélectionnez votre rôle pour créer votre espace FARHATI.
-        </p>
+      <div className="relative z-10 flex flex-col items-center text-center pt-2 pb-3 lg:pt-0">
+        <FarhatiHeartLogo />
+        <h1 className="font-display mt-3 max-w-3xl text-[30px] font-semibold leading-tight text-[var(--dark-green)] sm:text-[36px] lg:text-[44px]">Bienvenue dans votre espace FARHATI</h1>
+        <div className="mx-auto mt-3 flex w-full max-w-md items-center gap-3 text-[var(--secondary)]" aria-hidden="true"><span className="h-px flex-1 bg-[var(--secondary)]" /><span className="text-2xl leading-none">&#9825;</span><span className="h-px flex-1 bg-[var(--secondary)]" /></div>
+        <p className="mt-2 text-[15px] text-[var(--dark-green)] sm:text-[17px]">Comment souhaitez-vous rejoindre FARHATI ?</p>
       </div>
 
-      {/* Detailed Option 1 (Mariée) & Option 2 (Membre) cards — signup only */}
-      <div className="my-auto py-3 space-y-2.5">
-        <button
-          type="button"
-          onClick={() => chooseRole("bride")}
-          aria-pressed={selectedProfileType === "bride"}
-          className={`relative w-full rounded-[22px] p-3.5 text-start transition-all cursor-pointer border ${
-            selectedProfileType === "bride"
-              ? "bg-[#FFFDFC] border-[#C9A35A] ring-2 ring-[#C9A35A]/30 shadow-[0_12px_24px_-12px_rgba(169,133,62,0.35)]"
-              : "bg-[#FFF9F8]/95 border-[var(--farhati-blush-border)] shadow-[0_8px_18px_-12px_rgba(130,82,88,0.18)] hover:border-[#D7A9B0]"
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-16 h-16 rounded-[16px] bg-[#FCEEEF]/80 flex items-center justify-center shrink-0 overflow-hidden">
-              <div className="scale-[0.65]">
-                <ProfilePortraitSVG variant="bride" />
-              </div>
+      <div className="relative z-10 my-auto space-y-4 py-3 md:space-y-4">
+        <section className="overflow-hidden rounded-[26px] border border-white/90 bg-[var(--background)] shadow-[0_16px_36px_-18px_rgba(95,56,61,0.32)]">
+          <div className="flex min-h-[210px] items-stretch sm:min-h-[245px] lg:min-h-[330px]">
+            <div className="w-[40%] min-w-[120px] overflow-hidden bg-[var(--light-pink)] md:w-[42%]">
+              <img src={brideProfileImage} alt="Illustration d&apos;une mari&eacute;e en robe blanche avec son bouquet" className="h-full min-h-[210px] w-full object-cover object-center sm:min-h-[245px] lg:min-h-[330px]" />
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[14.5px] font-bold text-[#222D23]">
-                  Je suis la Mariée
-                </span>
-                {selectedProfileType === "bride" && (
-                  <span className="w-5 h-5 rounded-full bg-[#334A34] text-white flex items-center justify-center shrink-0">
-                    <Check className="w-3 h-3 stroke-[2.8]" />
-                  </span>
-                )}
-              </div>
-              <ul className="mt-1.5 space-y-0.5 text-[11px] text-[#4E5A4E] leading-snug">
-                <li>• Propriétaire de son espace de préparation</li>
-                <li>• Peut créer son espace Collaboration</li>
-                <li>• Peut inviter ses proches</li>
-                <li>• Peut gérer les membres et leurs permissions</li>
-              </ul>
+            <div className="flex min-w-0 flex-1 flex-col justify-center p-4 sm:p-5 lg:p-7">
+              <h2 className="font-display text-[20px] font-semibold text-[var(--dark-green)] lg:text-[27px]">Je suis la mari&eacute;e</h2>
+              <p className="mt-2 text-[14px] leading-relaxed text-[var(--text-secondary)] lg:text-[16px]">Cr&eacute;ez et g&eacute;rez votre espace mariage.</p>
+              <button type="button" onClick={() => continueAs("bride")} className="mt-4 min-h-11 w-full rounded-full bg-[var(--dark-green)] px-3 whitespace-nowrap text-[10px] font-semibold text-[var(--background)] shadow-md transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--secondary)] lg:text-[14px]">
+                Continuer comme mari&eacute;e <span aria-hidden="true">&#8594;</span>
+              </button>
             </div>
           </div>
-        </button>
+        </section>
 
-        <button
-          type="button"
-          onClick={() => chooseRole("member")}
-          aria-pressed={selectedProfileType === "member"}
-          className={`relative w-full rounded-[22px] p-3.5 text-start transition-all cursor-pointer border ${
-            selectedProfileType === "member"
-              ? "bg-[#FFFDFC] border-[#334A34] ring-2 ring-[#334A34]/25 shadow-[0_12px_24px_-12px_rgba(51,74,52,0.28)]"
-              : "bg-[#FFF9F8]/95 border-[var(--farhati-blush-border)] shadow-[0_8px_18px_-12px_rgba(130,82,88,0.18)] hover:border-[#7A9175]"
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-16 h-16 rounded-[16px] bg-[#F7F1E7]/90 flex items-center justify-center shrink-0 overflow-hidden">
-              <div className="scale-[0.65]">
-                <ProfilePortraitSVG variant="member" />
-              </div>
+        <section className="overflow-hidden rounded-[26px] border border-white/90 bg-[var(--background)] shadow-[0_16px_36px_-18px_rgba(95,56,61,0.32)]">
+          <div className="flex min-h-[210px] items-stretch sm:min-h-[245px] lg:min-h-[330px]">
+            <div className="w-[40%] min-w-[120px] overflow-hidden bg-[var(--primary)] md:w-[42%]">
+              <img src={memberProfileImage} alt="Trois amies de la mari&eacute;e, vues de dos, en robes longues devant des fleurs" className="h-[210px] w-full object-cover sm:h-[245px] lg:h-[330px]" />
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[14.5px] font-bold text-[#222D23]">
-                  Je suis un Membre
-                </span>
-                {selectedProfileType === "member" && (
-                  <span className="w-5 h-5 rounded-full bg-[#334A34] text-white flex items-center justify-center shrink-0">
-                    <Check className="w-3 h-3 stroke-[2.8]" />
-                  </span>
-                )}
-              </div>
-              <ul className="mt-1.5 space-y-0.5 text-[11px] text-[#4E5A4E] leading-snug">
-                <li>• Proche de la mariée</li>
-                <li>• Souhaite rejoindre un espace existant</li>
-                <li>• Participe selon les permissions accordées</li>
-              </ul>
+            <div className="flex min-w-0 flex-1 flex-col justify-center p-4 sm:p-5 lg:p-7">
+              <h2 className="font-display text-[20px] font-semibold text-[var(--dark-green)] lg:text-[27px]">Je suis un membre</h2>
+              <p className="mt-2 text-[14px] leading-relaxed text-[var(--text-secondary)] lg:text-[16px]">Rejoignez l&apos;espace d&apos;une mari&eacute;e pour l&apos;accompagner.</p>
+              <button type="button" onClick={() => continueAs("member")} className="mt-4 min-h-11 w-full rounded-full border border-[var(--border)] bg-[var(--primary)] px-3 whitespace-nowrap text-[10px] font-semibold text-[var(--dark-green)] shadow-md transition hover:brightness-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--secondary)] lg:text-[14px]">
+                Continuer comme membre <span aria-hidden="true">&#8594;</span>
+              </button>
             </div>
           </div>
-        </button>
-
-        {choiceHint && (
-          <p
-            role="alert"
-            className="text-center text-[12px] font-medium text-[#9B3B46] bg-[#FDF1F2] border border-[#E7B6BC] rounded-2xl px-3 py-2"
-          >
-            {choiceHint}
-          </p>
-        )}
+        </section>
       </div>
 
-      <div className="space-y-3 pb-1 text-center">
-        <button
-          type="button"
-          onClick={handleContinue}
-          className="farhati-btn-primary w-full h-[50px] text-[15px] font-medium inline-flex items-center justify-center cursor-pointer"
-        >
-          Continuer
-        </button>
-
-        <p className="text-[12.5px] text-[#4D584C]">
-          Déjà un compte ?{" "}
-          <button
-            type="button"
-            onClick={() => navigate("connexion")}
-            className="font-bold text-[#2B352C] hover:text-[var(--farhati-forest)] hover:underline cursor-pointer"
-          >
-            Se connecter
-          </button>
-        </p>
-      </div>
+      <footer className="relative z-10 pb-1 pt-2 text-center lg:pt-4">
+        <div className="mx-auto mb-2 flex max-w-md items-center gap-3 text-[var(--secondary)]" aria-hidden="true"><span className="h-px flex-1 bg-[var(--secondary)]" /><span className="text-2xl leading-none">&#9825;</span><span className="h-px flex-1 bg-[var(--secondary)]" /></div>
+        <p className="font-display mb-3 text-[16px] italic text-[var(--dark-green)] lg:text-[20px]">Organisons ensemble les plus beaux d&eacute;tails de votre mariage.</p>
+        <p className="text-[12.5px] text-[var(--text-secondary)]">D&eacute;j&agrave; un compte ?{" "}<button type="button" onClick={() => navigate("connexion")} className="font-bold text-[var(--dark-green)] hover:underline cursor-pointer">Se connecter</button></p>
+      </footer>
     </AuthShell>
   );
 }
@@ -701,14 +503,10 @@ export function CreatePasswordScreen({
   const [showConfirm, setShowConfirm] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  useEffect(() => {
-    clearError();
-  }, [clearError]);
-
-  const hasMinLen = newPassword.length >= 6;
-  const hasLetter = /\p{L}/u.test(newPassword);
+  const hasMinLen = newPassword.length >= 8;
+  const hasUppercase = /[A-Z]/.test(newPassword);
   const hasDigit = /\d/.test(newPassword);
-  const allRulesValid = hasMinLen && hasLetter && hasDigit;
+  const allRulesValid = hasMinLen && hasUppercase && hasDigit;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -841,8 +639,8 @@ export function CreatePasswordScreen({
         {/* Live password criteria card */}
         <div className="rounded-[18px] bg-[#FFF9F8]/85 border border-[var(--farhati-blush-border)] p-3.5 space-y-2">
           {[
-            { ok: hasMinLen, label: "Au moins 6 caractères" },
-            { ok: hasLetter, label: "Une lettre" },
+            { ok: hasMinLen, label: "Au moins 8 caractères" },
+            { ok: hasUppercase, label: "Une lettre majuscule" },
             { ok: hasDigit, label: "Un chiffre" },
           ].map((rule) => (
             <div key={rule.label} className="flex items-center gap-2.5 text-[12.5px]">
@@ -993,10 +791,6 @@ export function ForgotPasswordScreen({
   const { forgotPassword, loading, error, clearError } = useCollaboration();
   const [identifier, setIdentifier] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
-
-  useEffect(() => {
-    clearError();
-  }, [clearError]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

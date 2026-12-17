@@ -4,10 +4,10 @@ import { GentleReminderProvider } from "./components/GentleReminderContext";
 import { MobileShell } from "./components/MobileShell";
 import {
   NavigationProvider,
-  useNavigation,
   type RouteId,
   type RouteScreenProps,
 } from "./routes";
+import { useNavigation } from "./navigationContext";
 import { MemberCollaborationModuleScreen } from "./screens/member/MemberCollaborationModuleScreen";
 import { MemberHomeScreen } from "./screens/member/MemberHomeScreen";
 import {
@@ -32,6 +32,10 @@ const BRIDE_ONLY_ROUTES: RouteId[] = [
   "note-editeur",
   "taches",
   "trousseau-categories",
+  "trousseau-looks",
+  "trousseau-mes-looks",
+  "trousseau-look-details",
+  "trousseau-harmonie-couleurs",
   "trousseau-categorie",
   "trousseau-article",
   "trousseau-article-edition",
@@ -197,6 +201,10 @@ function FarhatiRouterOutlet() {
     : currentRoute.id === "accueil" ||
       currentRoute.id === "trousseau" ||
       currentRoute.id === "trousseau-categories" ||
+      currentRoute.id === "trousseau-looks" ||
+      currentRoute.id === "trousseau-mes-looks" ||
+      currentRoute.id === "trousseau-look-details" ||
+      currentRoute.id === "trousseau-harmonie-couleurs" ||
       currentRoute.id === "trousseau-categorie" ||
       currentRoute.id === "trousseau-article" ||
       currentRoute.id === "trousseau-article-edition" ||
@@ -225,6 +233,19 @@ function FarhatiRouterOutlet() {
       currentRoute.id === "profil";
 
   const isChatViewport = !isMemberSession && currentRoute.id === "farhati-ai";
+  const isTrousseauPhoneViewport = [
+    "trousseau",
+    "trousseau-categories",
+    "trousseau-looks",
+    "trousseau-mes-looks",
+    "trousseau-look-details",
+    "trousseau-harmonie-couleurs",
+    "trousseau-categorie",
+    "trousseau-article",
+    "trousseau-article-edition",
+    "trousseau-gerer-categories",
+    "literie",
+  ].includes(currentRoute.id);
 
   return (
     <MobileShell
@@ -237,8 +258,11 @@ function FarhatiRouterOutlet() {
       navMode={isMemberSession ? "member" : "bride"}
       onSelectTab={(tab) => navigate(tab)}
       shellBgClassName={isBlushShell ? "farhati-blush-bg" : undefined}
+      phoneViewport={isTrousseauPhoneViewport}
       mainClassName={
-        isChatViewport
+        isTrousseauPhoneViewport
+          ? "relative flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-3.5"
+          : isChatViewport
           ? "relative flex-1 flex flex-col overflow-hidden px-4 pt-3 pb-2.5"
           : isBlushShell
             ? "relative flex-1 flex flex-col overflow-y-auto overflow-x-hidden px-4 pt-3 pb-3.5"

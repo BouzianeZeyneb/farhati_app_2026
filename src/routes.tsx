@@ -1,11 +1,10 @@
 import React, {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
 } from "react";
+import { NavigationContext, type NavigationContextValue } from "./navigationContext";
 import type { BottomNavTabId } from "./components/BottomNavBar";
 import { AProposScreen } from "./screens/AProposScreen";
 import { AccueilScreen } from "./screens/AccueilScreen";
@@ -60,6 +59,12 @@ import {
   TrousseauItemFormScreen,
   TrousseauManageCategoriesScreen,
 } from "./screens/TrousseauModuleScreen";
+import {
+  TrousseauLookDetailsScreen,
+  TrousseauLooksScreen,
+  TrousseauSavedLooksScreen,
+} from "./screens/TrousseauLooksScreen";
+import { TrousseauColorHarmonyScreen } from "./screens/TrousseauColorHarmonyScreen";
 
 export type RouteId =
   | "splash"
@@ -82,6 +87,10 @@ export type RouteId =
   | "farhati-ai"
   | "trousseau"
   | "trousseau-categories"
+  | "trousseau-looks"
+  | "trousseau-mes-looks"
+  | "trousseau-look-details"
+  | "trousseau-harmonie-couleurs"
   | "trousseau-categorie"
   | "trousseau-article"
   | "trousseau-article-edition"
@@ -327,6 +336,42 @@ export const APP_ROUTES: RouteDefinition[] = [
     showHeader: false,
     navTab: "trousseau",
     component: TrousseauCategoriesScreen,
+  },
+  {
+    id: "trousseau-looks",
+    title: "Mix & Match · Créer un Look",
+    description: "Composez une tenue avec les articles de votre trousseau.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "trousseau",
+    component: TrousseauLooksScreen,
+  },
+  {
+    id: "trousseau-mes-looks",
+    title: "Mes Looks",
+    description: "Retrouvez vos tenues préférées et modifiez-les à tout moment.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "trousseau",
+    component: TrousseauSavedLooksScreen,
+  },
+  {
+    id: "trousseau-look-details",
+    title: "Détails du Look",
+    description: "Toutes les pièces qui composent cette tenue.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "trousseau",
+    component: TrousseauLookDetailsScreen,
+  },
+  {
+    id: "trousseau-harmonie-couleurs",
+    title: "Harmonie des couleurs",
+    description: "Palette, associations et conseils à partir des couleurs de vos articles.",
+    showBottomNav: true,
+    showHeader: false,
+    navTab: "trousseau",
+    component: TrousseauColorHarmonyScreen,
   },
   {
     id: "trousseau-categorie",
@@ -689,15 +734,6 @@ function readInitialRouteFromHash(): RouteId {
   return "splash";
 }
 
-interface NavigationContextValue {
-  currentRoute: RouteDefinition;
-  history: RouteId[];
-  navigate: (to: RouteId) => void;
-  goBack: () => void;
-}
-
-const NavigationContext = createContext<NavigationContextValue | null>(null);
-
 export function NavigationProvider({
   children,
 }: {
@@ -774,12 +810,5 @@ export function NavigationProvider({
   );
 }
 
-export function useNavigation(): NavigationContextValue {
-  const ctx = useContext(NavigationContext);
-  if (!ctx) {
-    throw new Error(
-      "useNavigation doit être utilisé à l'intérieur de NavigationProvider"
-    );
-  }
-  return ctx;
-}
+// Keep the shared navigation context stable during route-table hot updates.
+export { useNavigation } from "./navigationContext";

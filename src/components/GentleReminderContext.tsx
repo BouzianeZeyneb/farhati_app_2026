@@ -1,14 +1,14 @@
 
 import React, {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { type RouteId, useNavigation } from "../routes";
+import { GentleReminderReactContext } from "./gentleReminderReactContext";
+import type { RouteId } from "../routes";
+import { useNavigation } from "../navigationContext";
 import { useCollaboration } from "../store/collaborationContext";
 import { useFarhatiStore } from "../store/farhatiStore";
 import {
@@ -23,7 +23,7 @@ interface ActiveGentleReminder {
   isExample: boolean;
 }
 
-interface GentleReminderContextValue {
+export interface GentleReminderContextValue {
   showGentleReminder: (options: { message: string; isExample?: boolean }) => void;
   triggerTaskReminderIfEligible: (task: {
     title: string;
@@ -53,10 +53,7 @@ const PRE_AUTH_ROUTES = new Set<RouteId>([
   "inscription",
 ]);
 
-const GentleReminderContext = createContext<GentleReminderContextValue | null>(
-  null
-);
-
+// Reminder context is kept stable across provider refreshes.
 export function GentleReminderProvider({
   children,
 }: {
@@ -161,7 +158,7 @@ export function GentleReminderProvider({
   );
 
   return (
-    <GentleReminderContext.Provider value={value}>
+    <GentleReminderReactContext.Provider value={value}>
       {children}
       <GentleReminderModal
         isOpen={Boolean(activeReminder)}
@@ -170,12 +167,12 @@ export function GentleReminderProvider({
         onMessageClick={handleMessageClick}
         onClose={closeGentleReminder}
       />
-    </GentleReminderContext.Provider>
+    </GentleReminderReactContext.Provider>
   );
 }
 
 export function useGentleReminder(): GentleReminderContextValue {
-  const ctx = useContext(GentleReminderContext);
+  const ctx = React.useContext(GentleReminderReactContext);
   if (!ctx) {
     throw new Error(
       "useGentleReminder doit être utilisé à l'intérieur de GentleReminderProvider"
