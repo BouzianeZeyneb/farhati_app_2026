@@ -9,6 +9,7 @@ import {
   LockKeyhole,
   Luggage,
   NotebookPen,
+  Settings,
   Store,
   UserCheck,
   UserRound,
@@ -108,6 +109,12 @@ export const PLUS_UTILITY_ITEMS: PlusMenuEntry[] = [
     title: "Profil",
     subtitle: "Compte, langue et préférences générales",
     icon: UserRound,
+  },
+  {
+    route: "parametres",
+    title: "Paramètres",
+    subtitle: "Langue, sécurité, notifications et données",
+    icon: Settings,
   },
 ];
 

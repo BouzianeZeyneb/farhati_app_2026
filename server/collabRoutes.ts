@@ -653,6 +653,24 @@ function normalizeIdentifier(raw: string): string {
   return raw.trim().toLowerCase().replace(/\s+/g, "");
 }
 
+function normalizeAlgerianPhone(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!/^[+\d\s().-]+$/.test(trimmed)) return null;
+  if ((trimmed.match(/\+/g) || []).length > 1 || (trimmed.includes("+") && !trimmed.startsWith("+"))) return null;
+  const digits = trimmed.replace(/\D/g, "");
+  let normalized: string;
+  if (digits.startsWith("00213")) {
+    normalized = `+${digits.slice(2)}`;
+  } else if (digits.startsWith("213")) {
+    normalized = `+${digits}`;
+  } else if (digits.startsWith("0")) {
+    normalized = `+213${digits.slice(1)}`;
+  } else {
+    return null;
+  }
+  return /^\+213[567]\d{8}$/.test(normalized) ? normalized : null;
+}
+
 function isValidEntityId(id: unknown): id is string {
   return typeof id === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(id);
 }
@@ -712,7 +730,7 @@ function verifySecretValue(
 }
 
 function isStrongPassword(password: string): boolean {
-  return password.length >= 8 && /[A-Z]/.test(password) && /\d/.test(password);
+  return password.length >= 6 && /\p{L}/u.test(password) && /\d/.test(password);
 }
 
 function parseCookies(req: Request): Record<string, string> {
@@ -1110,13 +1128,14 @@ export function createCollabRouter(options: CollabRouterOptions = {}): express.R
   }
 
   function findUserByIdentifier(rawIdentifier: string): StoredUser | undefined {
-    const norm = normalizeIdentifier(rawIdentifier);
+    const norm = normalizeAlgerianPhone(rawIdentifier) || normalizeIdentifier(rawIdentifier);
     if (!norm) return undefined;
     return db.users.find(
       (u) =>
         u.normalizedId === norm ||
         (u.normalizedEmail && u.normalizedEmail === norm) ||
-        (u.normalizedPhone && u.normalizedPhone === norm)
+        (u.normalizedPhone && u.normalizedPhone === norm) ||
+        (norm.startsWith("+213") && normalizeAlgerianPhone(u.phone || "") === norm)
     );
   }
 
@@ -1602,9 +1621,14 @@ export function createCollabRouter(options: CollabRouterOptions = {}): express.R
     const lastName = cleanStr(req.body?.lastName, 50);
     const rawName = cleanStr(req.body?.name, 80);
     const name = rawName || [firstName, lastName].filter(Boolean).join(" ").trim();
-    const email = cleanStr(req.body?.email, 120);
-    const phone = cleanStr(req.body?.phone, 40);
-    const emailOrPhone = email || cleanStr(req.body?.emailOrPhone, 120) || phone;
+    const rawEmail = cleanStr(req.body?.email, 120);
+    const rawPhone = cleanStr(req.body?.phone, 40);
+    const rawEmailOrPhone = cleanStr(req.body?.emailOrPhone, 120);
+    const email = rawEmail.toLowerCase();
+    const phoneInput = rawPhone || (!rawEmail && !rawEmailOrPhone.includes("@") ? rawEmailOrPhone : "");
+    const normalizedPhone = phoneInput ? normalizeAlgerianPhone(phoneInput) : undefined;
+    const phone = normalizedPhone || "";
+    const emailOrPhone = email || phone || rawEmailOrPhone;
     const password =
       typeof req.body?.password === "string" ? req.body.password : "";
     const weddingDate = cleanStr(req.body?.weddingDate, 20);
@@ -1625,21 +1649,27 @@ export function createCollabRouter(options: CollabRouterOptions = {}): express.R
     if (!isStrongPassword(password)) {
       res.status(400).json({
         error:
-          "Le mot de passe doit contenir au moins 8 caractères, une lettre majuscule et un chiffre.",
+          "Le mot de passe doit contenir au moins 6 caractères, une lettre et un chiffre.",
       });
       return;
     }
 
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email && (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
       res.status(400).json({
         error: "Veuillez saisir une adresse email valide.",
       });
       return;
     }
 
+    if (phoneInput && !normalizedPhone) {
+      res.status(400).json({
+        error: "Veuillez saisir un numéro algérien valide (0551234567 ou +213551234567).",
+      });
+      return;
+    }
+
     const normalizedEmail = email ? normalizeIdentifier(email) : undefined;
-    const normalizedPhone = phone ? normalizeIdentifier(phone) : undefined;
-    const normalizedId = normalizeIdentifier(emailOrPhone);
+    const normalizedId = normalizedEmail || normalizedPhone || normalizeIdentifier(emailOrPhone);
 
     if (normalizedEmail && findUserByIdentifier(normalizedEmail)) {
       res.status(409).json({
@@ -1650,6 +1680,13 @@ export function createCollabRouter(options: CollabRouterOptions = {}): express.R
     if (normalizedPhone && findUserByIdentifier(normalizedPhone)) {
       res.status(409).json({
         error: "Un compte existe déjà avec ce numéro de téléphone.",
+      });
+      return;
+    }
+
+    if (!email && phone) {
+      res.status(503).json({
+        error: "L'inscription par téléphone est momentanément indisponible : aucun service d'envoi SMS n'est configuré.",
       });
       return;
     }
@@ -1746,7 +1783,7 @@ export function createCollabRouter(options: CollabRouterOptions = {}): express.R
         channel: initialChannel,
         target,
         expiresInSec: otp.expiresInSec,
-        ...(hasExternalDeliveryConfigured(initialChannel)
+        ...(initialChannel === "sms" || hasExternalDeliveryConfigured(initialChannel)
           ? {}
           : { previewCode: otp.code }),
       },
@@ -1760,6 +1797,11 @@ export function createCollabRouter(options: CollabRouterOptions = {}): express.R
       const user = req.authUser!;
       const channel = req.body?.channel === "sms" ? "sms" : "email";
       const code = cleanStr(req.body?.code, 12).replace(/\s+/g, "");
+
+      if (channel === "sms") {
+        res.status(503).json({ error: "La vérification SMS n'est pas configurée sur ce serveur." });
+        return;
+      }
 
       if (!/^\d{6}$/.test(code)) {
         res.status(400).json({ error: "Veuillez saisir un code à 6 chiffres." });
@@ -1807,38 +1849,11 @@ export function createCollabRouter(options: CollabRouterOptions = {}): express.R
       }
       user.accountStatus = "active";
 
-      let nextVerification:
-        | {
-            channel: "email" | "sms";
-            target: string;
-            expiresInSec: number;
-            previewCode?: string;
-          }
-        | undefined;
-
-      if (
-        channel === "email" &&
-        user.phone &&
-        !user.phoneVerified &&
-        req.body?.prepareSms !== false
-      ) {
-        const smsOtp = createVerificationCode(user.id, "sms", user.phone);
-        nextVerification = {
-          channel: "sms",
-          target: user.phone,
-          expiresInSec: smsOtp.expiresInSec,
-          ...(hasExternalDeliveryConfigured("sms")
-            ? {}
-            : { previewCode: smsOtp.code }),
-        };
-      }
-
       persistDatabase();
       res.json({
         ok: true,
         user: serializeUser(user),
         spaces: listSpacesForUser(user.id),
-        nextVerification,
       });
     }
   );
@@ -1849,16 +1864,25 @@ export function createCollabRouter(options: CollabRouterOptions = {}): express.R
     (req: AuthedRequest, res: Response) => {
       const user = req.authUser!;
       const channel = req.body?.channel === "sms" ? "sms" : "email";
-      const target =
-        channel === "sms"
-          ? user.phone || user.emailOrPhone
-          : user.email || user.emailOrPhone;
+      if (channel === "sms") {
+        res.status(503).json({ error: "Le renvoi de code SMS n'est pas configuré sur ce serveur." });
+        return;
+      }
+      const target = user.email || user.emailOrPhone;
 
       if (!target) {
         res.status(400).json({
           error:
             "Aucune adresse email ou numéro de téléphone associé à ce compte.",
         });
+        return;
+      }
+
+      const previousCode = db.verifications.find(
+        (record) => record.userId === user.id && record.channel === channel && !record.verifiedAt
+      );
+      if (previousCode && Date.now() - new Date(previousCode.createdAt).getTime() < 60_000) {
+        res.status(429).json({ error: "Veuillez attendre une minute avant de demander un nouveau code." });
         return;
       }
 
@@ -2104,7 +2128,7 @@ export function createCollabRouter(options: CollabRouterOptions = {}): express.R
     if (!isStrongPassword(newPassword)) {
       res.status(400).json({
         error:
-          "Le mot de passe doit contenir au moins 8 caractères, une lettre majuscule et un chiffre.",
+          "Le mot de passe doit contenir au moins 6 caractères, une lettre et un chiffre.",
       });
       return;
     }

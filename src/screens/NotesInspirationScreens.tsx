@@ -11,6 +11,24 @@ import { type ArtworkType } from "../components/FarhatiArtwork";
 import { ProductPhoto } from "../components/ProductPhoto";
 import { Modal } from "../components/Modal";
 
+const INSPIRATION_CATEGORY_TRANSLATION_KEY: Record<
+  InspirationItem["category"],
+  keyof typeof TRANSLATIONS.fr.inspiration.categories
+> = {
+  decor: "decor",
+  dresses: "dresses",
+  makeup: "makeup",
+  traditions: "traditions",
+  robes_pudiques: "dresses",
+  tenues_elegantes: "dresses",
+  hijabs_accessoires: "traditions",
+  chaussures_sacs: "dresses",
+  deco_mariage: "decor",
+  deco_chambre: "decor",
+  fleurs_bouquets: "decor",
+  organisation_maison: "decor",
+};
+
 /* Screen 8: Personal Notes */
 export function NotesScreen({
   lang,
@@ -397,7 +415,11 @@ export function InspirationScreen({
 
               <div className="p-4 pb-2">
                 <div className="text-xs text-[#7A9175] font-medium flex items-center gap-2">
-                  <span>{t.inspiration.categories[item.category]}</span>
+                  <span>
+                    {t.inspiration.categories[
+                      INSPIRATION_CATEGORY_TRANSLATION_KEY[item.category]
+                    ]}
+                  </span>
                   <span aria-hidden="true">·</span>
                   <span>{item.paletteNote}</span>
                 </div>

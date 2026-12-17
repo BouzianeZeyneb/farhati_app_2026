@@ -1,5 +1,5 @@
-import React from "react";
-import { ArrowLeft } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowUp } from "lucide-react";
 import { BottomNavBar, type BottomNavTabId } from "./BottomNavBar";
 
 export function MobileShell({
@@ -29,15 +29,44 @@ export function MobileShell({
   mainClassName?: string;
   children: React.ReactNode;
 }) {
+  const shellRef = useRef<HTMLDivElement>(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const defaultMainClassName = `flex-1 overflow-y-auto px-4 py-5 ${
     !showHeader ? "pt-[max(1.25rem,env(safe-area-inset-top,0px))] sm:pt-5" : ""
   } ${
     !showBottomNav ? "pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:pb-5" : ""
   }`;
 
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
+
+    const handleScroll = (event: Event) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && shell.contains(target)) {
+        setShowBackToTop(target.scrollTop > 120);
+      }
+    };
+
+    shell.addEventListener("scroll", handleScroll, true);
+    return () => shell.removeEventListener("scroll", handleScroll, true);
+  }, []);
+
+  const scrollToTop = () => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    const scrollableElements = Array.from(shell.querySelectorAll<HTMLElement>("*"))
+      .filter((element) => element.scrollHeight > element.clientHeight + 1);
+    scrollableElements.forEach((element) =>
+      element.scrollTo({ top: 0, behavior: "smooth" })
+    );
+    shell.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <div className="min-h-[100dvh] w-full farhati-silk-bg flex items-center justify-center sm:py-4 sm:px-4">
       <div
+        ref={shellRef}
         className={`relative w-full min-h-[100dvh] sm:min-h-0 sm:h-[min(93dvh,844px)] sm:w-auto sm:aspect-[390/844] sm:max-w-[94vw] flex flex-col overflow-hidden sm:rounded-[34px] sm:shadow-[0_28px_72px_-20px_rgba(45,66,42,0.20)] sm:border sm:border-[var(--farhati-beige-border)] ${shellBgClassName}`}
       >
         {showHeader && (
@@ -76,6 +105,29 @@ export function MobileShell({
             mode={navMode}
           />
         )}
+
+        <button
+          type="button"
+          aria-label={
+            document.documentElement.lang === "ar"
+              ? "العودة إلى الأعلى"
+              : document.documentElement.lang === "en"
+                ? "Back to top"
+                : "Retour en haut"
+          }
+          onClick={scrollToTop}
+          className={`absolute end-4 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-[#E8D9B8] bg-[#2B3A30] text-white shadow-[0_8px_22px_rgba(43,58,48,0.22)] transition-all duration-300 hover:bg-[#6F8F72] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8D9B8] focus-visible:ring-offset-2 ${
+            showBackToTop
+              ? showBottomNav
+                ? "bottom-24 translate-y-0 opacity-100"
+                : "bottom-5 translate-y-0 opacity-100"
+              : showBottomNav
+                ? "pointer-events-none bottom-[5.25rem] translate-y-2 opacity-0"
+                : "pointer-events-none bottom-5 translate-y-2 opacity-0"
+          }`}
+        >
+          <ArrowUp className="h-5 w-5" aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

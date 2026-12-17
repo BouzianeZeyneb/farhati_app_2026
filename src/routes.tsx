@@ -22,7 +22,6 @@ import {
 import { BeauteSoinsScreen, StyleScreen } from "./screens/BeautyStyleScreens";
 import { BienvenueScreen } from "./screens/BienvenueScreen";
 import {
-  InspirationRouteScreen,
   LanguageRouteScreen,
 } from "./screens/BrideRouteScreens";
 import { BudgetAIScreen } from "./screens/BudgetAIScreen";
@@ -50,6 +49,9 @@ import { ValiseDetailsScreen } from "./screens/ValiseDetailsScreen";
 import { ValiseEditorScreen } from "./screens/ValiseEditorScreen";
 import { ValisesScreen } from "./screens/ValisesScreen";
 import { ProfilScreen } from "./screens/ProfilScreen";
+import { InspirationsGalleryScreen } from "./screens/InspirationsGalleryScreen";
+import { ParametresScreen } from "./screens/ParametresScreen";
+import { PaletteBeauteScreen } from "./screens/PaletteBeauteScreen";
 import {
   TrousseauCategoriesScreen,
   TrousseauCategoryDetailScreen,
@@ -108,6 +110,8 @@ export type RouteId =
   | "mon-espace"
   | "collaboration"
   | "profil"
+  | "parametres"
+  | "palette-beaute"
   | "mes-informations"
   | "confidentialite"
   | "a-propos"
@@ -382,7 +386,7 @@ export const APP_ROUTES: RouteDefinition[] = [
     showBottomNav: true,
     showHeader: true,
     navTab: "plus",
-    component: InspirationRouteScreen,
+    component: InspirationsGalleryScreen,
   },
   {
     id: "plus",
@@ -600,6 +604,24 @@ export const APP_ROUTES: RouteDefinition[] = [
     showHeader: false,
     navTab: "plus",
     component: ProfilScreen,
+  },
+  {
+    id: "parametres",
+    title: "Paramètres",
+    description: "Gérez vos préférences et les réglages de votre compte.",
+    showBottomNav: false,
+    showHeader: false,
+    navTab: "plus",
+    component: ParametresScreen,
+  },
+  {
+    id: "palette-beaute",
+    title: "Palette Beauté",
+    description: "Conservez vos inspirations et vos couleurs beauté.",
+    showBottomNav: true,
+    showHeader: true,
+    navTab: "plus",
+    component: PaletteBeauteScreen,
   },
   {
     id: "mes-informations",
