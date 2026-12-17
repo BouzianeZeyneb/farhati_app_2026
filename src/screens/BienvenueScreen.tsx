@@ -1,4 +1,5 @@
 import React from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -12,6 +13,8 @@ import {
   BlushBottomRightFloralsSVG,
 } from "../components/BienvenueArtwork";
 import farhatiBienvenueGown from "../assets/images/farhati_bienvenue_gown_1796686423130.jpg";
+import { Modal } from "../components/Modal";
+import { useCollaboration } from "../store/collaborationContext";
 import type { RouteId } from "../routes";
 
 interface BienvenueCardConfig {
@@ -49,6 +52,41 @@ export function BienvenueScreen({
   navigate: (to: RouteId) => void;
   goBack?: () => void;
 }) {
+  const { user, sessionRestoring } = useCollaboration();
+  const [authChoiceOpen, setAuthChoiceOpen] = useState(false);
+  const [pendingFeature, setPendingFeature] = useState<RouteId | null>(null);
+
+  useEffect(() => {
+    if (!pendingFeature || sessionRestoring) return;
+    if (user && user.accountStatus !== "pending_verification") {
+      setPendingFeature(null);
+      navigate(pendingFeature);
+    } else {
+      setAuthChoiceOpen(true);
+    }
+  }, [navigate, pendingFeature, sessionRestoring, user]);
+
+  const handleFeatureClick = (target: RouteId) => {
+    if (sessionRestoring) {
+      setPendingFeature(target);
+      return;
+    }
+    if (user && user.accountStatus !== "pending_verification") {
+      navigate(target);
+      return;
+    }
+    setPendingFeature(target);
+    setAuthChoiceOpen(true);
+  };
+
+  const handleAuthChoice = (route: "commencer" | "connexion") => {
+    if (pendingFeature) {
+      sessionStorage.setItem("farhati:post-auth-feature", pendingFeature);
+    }
+    setAuthChoiceOpen(false);
+    navigate(route);
+  };
+
   return (
     <main className="min-h-[100dvh] w-full farhati-silk-bg flex items-center justify-center sm:py-4 sm:px-4">
       <section
@@ -137,7 +175,7 @@ export function BienvenueScreen({
               <button
                 key={card.target}
                 type="button"
-                onClick={() => navigate(card.target)}
+                onClick={() => handleFeatureClick(card.target)}
                 className="farhati-blush-card min-h-[92px] sm:min-h-[96px] px-3 py-3.5 flex flex-col items-center justify-center gap-2 text-center hover:border-[var(--farhati-champagne)] hover:bg-[#FFFDFD] active:scale-[0.98] transition-all cursor-pointer group"
               >
                 <span className="w-8 h-8 rounded-full bg-[var(--farhati-sage-soft)]/55 border border-[var(--farhati-sage)]/20 flex items-center justify-center text-[var(--farhati-forest)] group-hover:scale-105 transition-transform">
@@ -176,26 +214,54 @@ export function BienvenueScreen({
             ))}
           </div>
 
-          {/* Forest Green CTA Pill: Suivant -> */}
+          {/* Forest Green CTA Pill */}
           <button
             type="button"
-            onClick={() => navigate("onboarding-2")}
+            onClick={() => navigate("inscription")}
             className="farhati-btn-primary w-[74%] max-w-[260px] h-[46px] sm:h-[48px] px-6 text-[15px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
           >
-            <span>Suivant</span>
+            <span>Créer mon compte</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 
-          {/* Skip Link: Passer -> connexion */}
+          {/* Existing account link */}
           <button
             type="button"
             onClick={() => navigate("connexion")}
             className="mt-2.5 min-h-[32px] px-4 text-[13px] font-medium text-[#2B352C] hover:text-[var(--farhati-forest)] hover:underline transition-colors cursor-pointer"
           >
-            Passer
+            J&apos;ai déjà un compte ? Se connecter
           </button>
         </footer>
       </section>
+      <Modal
+        open={authChoiceOpen}
+        onClose={() => {
+          setAuthChoiceOpen(false);
+          setPendingFeature(null);
+        }}
+        title="Continuer sur FARHATI"
+      >
+        <div className="space-y-3 text-center">
+          <p className="text-sm text-[#4E5A4E]">
+            Créez un compte ou connectez-vous pour accéder à cette fonctionnalité.
+          </p>
+          <button
+            type="button"
+            onClick={() => handleAuthChoice("commencer")}
+            className="farhati-btn-primary w-full min-h-[48px] px-5 text-sm font-medium inline-flex items-center justify-center cursor-pointer"
+          >
+            Créer mon compte
+          </button>
+          <button
+            type="button"
+            onClick={() => handleAuthChoice("connexion")}
+            className="w-full min-h-[46px] rounded-full border border-[var(--farhati-blush-border)] bg-[#FFFDFB] px-5 text-sm font-semibold text-[#334A34] inline-flex items-center justify-center cursor-pointer"
+          >
+            Se connecter
+          </button>
+        </div>
+      </Modal>
     </main>
   );
 }

@@ -19,11 +19,11 @@ import {
 import {
   INSPIRATION_CATEGORY_META,
   type InspirationCategoryId,
-  type StoreInspirationItem,
 } from "../data/starterData";
 import type { RouteScreenProps } from "../routes";
 import { useFarhatiStore } from "../store/farhatiStore";
-import type { PhotoCategory } from "../types";
+import { useCollaboration } from "../store/collaborationContext";
+import type { InspirationItem, PhotoCategory } from "../types";
 import { Modal } from "../components/Modal";
 import { ProductPhoto } from "../components/ProductPhoto";
 import { FloralCorner } from "../components/FarhatiArtwork";
@@ -38,13 +38,15 @@ const EDITORIAL_CATEGORIES = [
 ] as const;
 type EditorialCategory = (typeof EDITORIAL_CATEGORIES)[number]["id"];
 type GalleryFilter = EditorialCategory | `custom:${string}`;
-type InspirationEntry = StoreInspirationItem & {
-  customCategoryId?: string;
-  customCreated?: boolean;
-};
-function matchesEditorialCategory(item: StoreInspirationItem, category: EditorialCategory) {
+type InspirationEntry = InspirationItem;
+const getInspirationTitle = (item: InspirationItem, lang: "fr" | "ar" | "en") =>
+  item.titleTranslations?.[lang] || item.title;
+const getInspirationDescription = (item: InspirationItem, lang: "fr" | "ar" | "en") =>
+  item.descriptionTranslations?.[lang] || "";
+
+function matchesEditorialCategory(item: InspirationItem, category: EditorialCategory) {
   if (category === "all") return true;
-  const text = `${item.title} ${item.paletteNote} ${item.personalNote || ""}`.toLowerCase();
+  const text = `${item.title} ${Object.values(item.titleTranslations || {}).join(" ")} ${item.paletteNote} ${item.personalNote || ""}`.toLowerCase();
   const rules: Record<Exclude<EditorialCategory, "all">, () => boolean> = {
     robes: () => item.category === "robes_pudiques" || /robe|dress/.test(text), caftans: () => /caftan|قفطان/.test(text),
     karakou: () => /karakou|كراكو/.test(text), hijabs: () => item.category === "hijabs_accessoires" || /hijab|voile/.test(text),
@@ -99,6 +101,7 @@ function compressInspirationPhoto(file: File): Promise<string> {
 }
 
 export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
+  const { user } = useCollaboration();
   const {
     data,
     toggleInspirationSaved,
@@ -115,7 +118,10 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
 
   const lang = data.profil.language || "fr";
   const isAr = lang === "ar";
+  const contentLang = lang === "ar" || lang === "en" ? lang : "fr";
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
+  const isOwnedInspiration = (item: InspirationItem) =>
+    Boolean(user?.id && item.createdByUserId === user.id);
 
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState<GalleryFilter>(
@@ -136,7 +142,7 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] =
-    useState<InspirationCategoryId>("robes_pudiques");
+    useState<InspirationItem["category"]>("robes_pudiques");
   const [paletteNote, setPaletteNote] = useState("Ivoire · Vert sauge");
   const [photoKey, setPhotoKey] = useState<PhotoCategory>("robes");
   const [customPhotoDataUrl, setCustomPhotoDataUrl] = useState<
@@ -179,7 +185,7 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
         const meta = INSPIRATION_CATEGORY_META.find(
           (m) => m.id === item.category
         );
-        const hay = `${item.title} ${item.paletteNote} ${
+        const hay = `${item.title} ${Object.values(item.titleTranslations || {}).join(" ")} ${Object.values(item.descriptionTranslations || {}).join(" ")} ${item.paletteNote} ${
           item.personalNote || ""
         } ${meta?.labelFr || ""} ${meta?.labelAr || ""} ${
           data.customInspirationCategories.find((customCategory) => customCategory.id === (item as InspirationEntry).customCategoryId)?.name || ""
@@ -209,7 +215,7 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
     }, 340);
   };
 
-  const openDetail = (item: StoreInspirationItem) => {
+  const openDetail = (item: InspirationItem) => {
     setSelectedId(item.id);
     setDetailNoteDraft(item.personalNote || "");
     setDetailNoteSaved(false);
@@ -223,8 +229,7 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
     window.setTimeout(() => setDetailNoteSaved(false), 2200);
   };
 
-  const handleCopyToNotes = (item: StoreInspirationItem) => {
-    const today = new Date().toISOString().slice(0, 10);
+  const handleCopyToNotes = (item: InspirationItem) => {
     const meta = INSPIRATION_CATEGORY_META.find((m) => m.id === item.category);
     const noteBody =
       selectedItem && selectedItem.id === item.id
@@ -232,10 +237,9 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
         : item.personalNote;
 
     addNote({
-      title: item.title,
-      content: `${item.paletteNote}${noteBody ? `\n\n${noteBody}` : ""}`,
+      title: getInspirationTitle(item, contentLang),
+      content: `${getInspirationDescription(item, contentLang) || item.paletteNote}${noteBody ? `\n\n${noteBody}` : ""}`,
       category: (isAr ? meta?.labelAr : meta?.labelFr) || "Inspiration",
-      date: today,
     });
     setCopiedToNotesId(item.id);
     window.setTimeout(() => setCopiedToNotesId(null), 2200);
@@ -274,7 +278,7 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
     };
     const saved = editingInspirationId
       ? updateInspiration(editingInspirationId, patch)
-      : addInspiration({ ...patch, saved: false });
+      : addInspiration({ ...patch, saved: false }, user?.id);
     if (!saved) {
       setUploadError(isAr ? "المساحة ممتلئة، احذفي بعض الصور." : "Espace plein, supprimez quelques photos");
       return;
@@ -349,7 +353,7 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
   };
 
   const handleDeleteCustom = (id: string) => {
-    deleteInspiration(id);
+    if (!user?.id || !deleteInspiration(id, user.id)) return;
     if (selectedId === id) {
       setSelectedId(null);
     }
@@ -362,13 +366,13 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
     const catMeta = INSPIRATION_CATEGORY_META.find(
       (m) => m.id === selectedItem.category
     );
-    const isCustom = (selectedItem as InspirationEntry).customCreated || !selectedItem.id.startsWith("ins-");
+    const isCustom = isOwnedInspiration(selectedItem);
     const isCopied = copiedToNotesId === selectedItem.id;
 
     return (
       <div className="farhati-animate-up space-y-4 pb-3">
         {/* Barre de retour vers la galerie */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setSelectedId(null)}
@@ -378,6 +382,7 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
             <span>{isAr ? "العودة إلى المعرض" : "Retour aux inspirations"}</span>
           </button>
 
+          <div className="ms-auto flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={(e) => handleToggleHeart(selectedItem.id, e)}
@@ -403,21 +408,33 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
                   : "Aimer"}
             </span>
           </button>
+          {isCustom && (
+            <button
+              type="button"
+              onClick={() => setDeleteInspirationId(selectedItem.id)}
+              aria-label={isAr ? "حذف الإلهام" : "Supprimer cette inspiration"}
+              className="min-h-[38px] px-3.5 rounded-full border border-[#E8D9B8] bg-[#FFF8F5] text-xs font-semibold text-[#B5546A] inline-flex items-center gap-1.5 transition-colors hover:bg-white cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>{isAr ? "حذف" : "Supprimer"}</span>
+            </button>
+          )}
+          </div>
         </div>
 
         {/* Grande carte visuelle */}
         <div className="farhati-luxury-card overflow-hidden">
           <div className="relative aspect-[4/3.6] overflow-hidden bg-[var(--farhati-ivory-soft)]">
-            {selectedItem.customPhotoDataUrl ? (
+            {selectedItem.imageUrl || selectedItem.customPhotoDataUrl ? (
               <img
-                src={selectedItem.customPhotoDataUrl}
-                alt={selectedItem.title}
+                src={selectedItem.imageUrl || selectedItem.customPhotoDataUrl}
+                alt={getInspirationTitle(selectedItem, contentLang)}
                 className="w-full h-full object-cover"
               />
             ) : (
               <ProductPhoto
                 category={selectedItem.photoKey || "decoration"}
-                alt={selectedItem.title}
+                alt={getInspirationTitle(selectedItem, contentLang)}
                 className="w-full h-full rounded-none border-0"
               />
             )}
@@ -426,12 +443,18 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
                 ? data.customInspirationCategories.find((c) => c.id === (selectedItem as InspirationEntry).customCategoryId)?.name
                 : isAr ? catMeta?.labelAr : catMeta?.labelFr}
             </span>
+
           </div>
 
           <div className="p-4 space-y-2">
             <h2 className="font-display text-[22px] font-bold text-[var(--farhati-ink)] leading-snug">
-              {selectedItem.title}
+              {getInspirationTitle(selectedItem, contentLang)}
             </h2>
+            {getInspirationDescription(selectedItem, contentLang) && (
+              <p className="text-sm leading-relaxed text-[var(--farhati-secondary-text)]">
+                {getInspirationDescription(selectedItem, contentLang)}
+              </p>
+            )}
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--farhati-champagne-light)] border border-[var(--farhati-champagne-soft)] text-[11px] font-medium text-[var(--farhati-champagne-deep)]">
               <Sparkles className="w-3 h-3" />
               <span>{selectedItem.paletteNote}</span>
@@ -523,8 +546,7 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
               <button
                 type="button"
                 onClick={() => {
-                  const confirmed = window.confirm(isAr ? "هل تريدين حذف هذه الصورة؟" : "Voulez-vous vraiment supprimer cette photo ?");
-                  if (confirmed) handleDeleteCustom(selectedItem.id);
+                  setDeleteInspirationId(selectedItem.id);
                 }}
                 className="text-[11px] font-semibold text-[var(--farhati-blush-ink)] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
@@ -715,16 +737,16 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
                 <div
                   className={`relative w-full ${aspectClass} overflow-hidden bg-[var(--farhati-ivory-soft)]`}
                 >
-                  {item.customPhotoDataUrl ? (
+                  {item.imageUrl || item.customPhotoDataUrl ? (
                     <img
-                      src={item.customPhotoDataUrl}
-                      alt={item.title}
+                      src={item.imageUrl || item.customPhotoDataUrl}
+                      alt={getInspirationTitle(item, contentLang)}
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                     />
                   ) : (
                     <ProductPhoto
                       category={item.photoKey || "decoration"}
-                      alt={item.title}
+                      alt={getInspirationTitle(item, contentLang)}
                       className="w-full h-full rounded-none border-0 group-hover:scale-[1.03] transition-transform duration-300"
                     />
                   )}
@@ -747,7 +769,7 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
                     />
                   </button>
 
-                  {(item as InspirationEntry).customCreated && (
+                  {isOwnedInspiration(item) && (
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); setInspirationMenuId(item.id); }}
@@ -755,6 +777,20 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
                       className="absolute top-2 start-2 w-8 h-8 rounded-full flex items-center justify-center shadow-sm border bg-[var(--farhati-ivory-light)]/92 border-[var(--farhati-ivory-border)] text-[var(--farhati-ink-muted)] cursor-pointer"
                     >
                       <MoreHorizontal className="w-4 h-4" />
+                    </button>
+                  )}
+
+                  {isOwnedInspiration(item) && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteInspirationId(item.id);
+                      }}
+                      aria-label={isAr ? "حذف الإلهام" : "Supprimer cette inspiration"}
+                      className="absolute top-12 end-2 flex h-8 w-8 items-center justify-center rounded-full border border-[#E8D9B8] bg-[#FFF8F5]/95 text-[#B5546A] shadow-sm transition-colors hover:bg-white cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   )}
 
@@ -775,8 +811,13 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
                       : isAr ? catMeta?.labelAr : catMeta?.labelFr}
                   </div>
                   <h3 className="font-semibold text-[12px] text-[var(--farhati-ink)] line-clamp-2 leading-snug">
-                    {item.title}
+                    {getInspirationTitle(item, contentLang)}
                   </h3>
+                  {getInspirationDescription(item, contentLang) && (
+                    <p className="text-[10px] leading-snug text-[var(--farhati-secondary-text)] line-clamp-2">
+                      {getInspirationDescription(item, contentLang)}
+                    </p>
+                  )}
                   <p className="text-[10px] text-[var(--farhati-champagne-deep)] truncate">
                     {item.paletteNote}
                   </p>
@@ -990,11 +1031,11 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setDeleteCategoryId(null)} className="farhati-btn-secondary min-h-10 px-4 text-xs">{isAr ? "إلغاء" : "Annuler"}</button>
             <button type="button" onClick={() => {
-              if (deleteCategoryId && deleteCustomInspirationCategory(deleteCategoryId, deleteCategoryMode === "move")) {
+              if (deleteCategoryId && deleteCustomInspirationCategory(deleteCategoryId, deleteCategoryMode === "move", user?.id)) {
                 if (catFilter === `custom:${deleteCategoryId}`) setCatFilter("all");
                 setDeleteCategoryId(null);
                 setUploadError("");
-              } else setUploadError(isAr ? "المساحة ممتلئة، احذفي بعض الصور." : "Espace plein, supprimez quelques photos");
+              } else setUploadError(isAr ? "لا يمكن حذف هذه الفئة لأنها تحتوي على إلهام لا تملكينه." : "Cette catégorie contient des inspirations qui ne vous appartiennent pas.");
             }} className="farhati-btn-primary min-h-10 px-4 text-xs">{isAr ? "تأكيد الحذف" : "Confirmer"}</button>
           </div>
         </div>
@@ -1018,10 +1059,10 @@ export function InspirationsGalleryScreen({ navigate }: RouteScreenProps) {
       <Modal
         open={deleteInspirationId !== null}
         onClose={() => setDeleteInspirationId(null)}
-        title={isAr ? "حذف الصورة" : "Supprimer la photo"}
+        title={isAr ? "حذف الإلهام" : "Supprimer l’inspiration"}
       >
         <div className="space-y-4">
-          <p className="text-sm text-[var(--farhati-secondary-text)]">{isAr ? "هل تريدين حذف هذه الصورة؟" : "Voulez-vous vraiment supprimer cette photo ?"}</p>
+          <p className="text-sm text-[var(--farhati-secondary-text)]">{isAr ? "هل تريدين حقًا حذف هذا الإلهام؟" : "Voulez-vous vraiment supprimer cette inspiration ?"}</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setDeleteInspirationId(null)} className="farhati-btn-secondary min-h-10 px-4 text-xs">{isAr ? "إلغاء" : "Annuler"}</button>
             <button type="button" onClick={() => { if (deleteInspirationId) handleDeleteCustom(deleteInspirationId); setDeleteInspirationId(null); }} className="farhati-btn-primary min-h-10 px-4 text-xs">{isAr ? "حذف" : "Supprimer"}</button>

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect } from "react";
 import { ComingSoonScreen } from "./components/ComingSoonScreen";
 import { GentleReminderProvider } from "./components/GentleReminderContext";
 import { MobileShell } from "./components/MobileShell";
@@ -56,11 +56,78 @@ const BRIDE_ONLY_ROUTES: RouteId[] = [
   "langue",
 ];
 
+const AUTH_MODE_KEY = "farhati:auth-mode";
+const LOGIN_ROUTE_APPROVED_KEY = "farhati:login-route-approved";
+
 function FarhatiRouterOutlet() {
   const { currentRoute, navigate, goBack } = useNavigation();
-  const { user } = useCollaboration();
+  const { user, selectedProfileType } = useCollaboration();
   const { syncExternalSession } = useFarhatiStore();
   const isMemberSession = user?.profileType === "MEMBRE";
+
+  const navigateFromScreen = useCallback(
+    (to: RouteId) => {
+      const pendingFeature = sessionStorage.getItem("farhati:post-auth-feature");
+      const allowedTargets: RouteId[] = [
+        "trousseau",
+        "budget",
+        "taches",
+        "farhati-ai",
+      ];
+      const authCompletedFromLogin =
+        currentRoute.id === "connexion" &&
+        ["trousseau", "accueil", "rejoindre-espace"].includes(to);
+      const authCompletedFromSignup =
+        ["verification-email", "verification-telephone"].includes(currentRoute.id) &&
+        to === "confirmation-compte";
+
+      if (
+        pendingFeature &&
+        allowedTargets.includes(pendingFeature as RouteId) &&
+        (authCompletedFromLogin || authCompletedFromSignup)
+      ) {
+        sessionStorage.removeItem("farhati:post-auth-feature");
+        sessionStorage.removeItem(AUTH_MODE_KEY);
+        sessionStorage.removeItem(LOGIN_ROUTE_APPROVED_KEY);
+        navigate(pendingFeature as RouteId);
+        return;
+      }
+
+      if (to === "connexion") {
+        const selectedRoleBeforeLogin =
+          currentRoute.id === "commencer" &&
+          selectedProfileType !== null;
+        if (selectedRoleBeforeLogin) {
+          sessionStorage.setItem(AUTH_MODE_KEY, "login");
+          sessionStorage.setItem(LOGIN_ROUTE_APPROVED_KEY, "true");
+          navigate(to);
+        } else {
+          sessionStorage.setItem(AUTH_MODE_KEY, "login");
+          sessionStorage.removeItem(LOGIN_ROUTE_APPROVED_KEY);
+          navigate("commencer");
+        }
+        return;
+      }
+
+      if (to === "commencer" || to === "inscription") {
+        sessionStorage.setItem(AUTH_MODE_KEY, "register");
+        sessionStorage.removeItem(LOGIN_ROUTE_APPROVED_KEY);
+      } else if (currentRoute.id === "connexion") {
+        sessionStorage.removeItem(AUTH_MODE_KEY);
+        sessionStorage.removeItem(LOGIN_ROUTE_APPROVED_KEY);
+      }
+
+      navigate(to);
+    },
+    [currentRoute.id, navigate, selectedProfileType]
+  );
+
+  useEffect(() => {
+    if (currentRoute.id !== "connexion") return;
+    if (sessionStorage.getItem(LOGIN_ROUTE_APPROVED_KEY) === "true") return;
+    sessionStorage.setItem(AUTH_MODE_KEY, "login");
+    navigate("commencer");
+  }, [currentRoute.id, navigate]);
 
   useEffect(() => {
     if (user) {
@@ -84,6 +151,13 @@ function FarhatiRouterOutlet() {
     return null;
   }
 
+  if (
+    currentRoute.id === "connexion" &&
+    sessionStorage.getItem(LOGIN_ROUTE_APPROVED_KEY) !== "true"
+  ) {
+    return null;
+  }
+
   let ActiveScreen = currentRoute.component;
   if (isMemberSession) {
     if (currentRoute.id === "accueil") {
@@ -100,7 +174,7 @@ function FarhatiRouterOutlet() {
   }
 
   if (!currentRoute.showHeader && !currentRoute.showBottomNav && ActiveScreen) {
-    return <ActiveScreen navigate={navigate} goBack={goBack} />;
+    return <ActiveScreen navigate={navigateFromScreen} goBack={goBack} />;
   }
 
   const showMemberManagedHeader =
@@ -172,7 +246,7 @@ function FarhatiRouterOutlet() {
       }
     >
       {ActiveScreen ? (
-        <ActiveScreen navigate={navigate} goBack={goBack} />
+        <ActiveScreen navigate={navigateFromScreen} goBack={goBack} />
       ) : (
         <ComingSoonScreen
           title={currentRoute.title}

@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { INITIAL_FARHATI_STATE } from "../data/initialData";
+import { EDITORIAL_INSPIRATIONS } from "../data/editorialInspirations";
 import type {
   AppNotification,
   InspirationItem,
   Language,
 } from "../types";
+import type { StoreCustomList, StorePersonalPreferences } from "../data/starterData";
 import type {
   FarhatiRegisteredBusiness,
   MarketplaceFavoriteRecord,
@@ -19,10 +21,19 @@ import {
   normalizeVariant,
   type TrousseauVariant,
 } from "../utils/trousseauVariants";
+import { computeNotifications } from "../utils/notifications";
 
 export type { TrousseauVariant };
 
 export const FARHATI_STORE_KEY = "farhati_app_store_v1";
+
+function withEditorialInspirationDefaults(inspirations: InspirationItem[]) {
+  const existingIds = new Set(inspirations.map((item) => item.id));
+  return [
+    ...inspirations,
+    ...EDITORIAL_INSPIRATIONS.filter((item) => !existingIds.has(item.id)),
+  ];
+}
 
 export type StoreTrousseauCategory =
   | "tenues"
@@ -69,6 +80,7 @@ export interface StoreTrousseauItem {
   variants?: TrousseauVariant[];
   imageUrl?: string;
   notes?: string;
+  sharedWithFamily?: boolean;
   createdAt: string;
 }
 
@@ -781,6 +793,7 @@ export interface StoreProfile {
   language: Language;
   notificationsEnabled?: boolean;
   avatar?: string;
+  avatarDataUrl?: string;
 }
 
 export type GuestCategory =
@@ -923,6 +936,10 @@ export interface FarhatiStoreData {
   evenements: StoreEventItem[];
   notes: StoreNoteItem[];
   inspirations: InspirationItem[];
+  customInspirationCategories: Array<{ id: string; name: string }>;
+  customLists: StoreCustomList[];
+  preferences: StorePersonalPreferences;
+  collaborators: string[];
   notifications: AppNotification[];
   notificationState: StoreNotificationsState;
   invites: StoreGuestItem[];
@@ -964,12 +981,14 @@ export interface FarhatiComputedStats {
   valisesArticlesCount: number;
   valisesToPrepareCount: number;
   favoriteInspirationsCount: number;
+  unreadNotificationsCount: number;
   overallPreparationPercent: number;
 }
 
 export interface FarhatiStoreContextValue {
   data: FarhatiStoreData;
   stats: FarhatiComputedStats;
+  setCollaboratorIds: (ids: string[]) => void;
   // Trousseau
   addTrousseauItem: (
     item: Omit<StoreTrousseauItem, "id" | "createdAt">
@@ -1042,7 +1061,23 @@ export interface FarhatiStoreContextValue {
   deleteNote: (id: string) => void;
   // Inspirations
   toggleInspirationSaved: (id: string) => void;
-  addInspiration: (item: Omit<InspirationItem, "id">) => void;
+  addInspiration: (
+    item: Omit<InspirationItem, "id" | "customCreated" | "createdByUserId">,
+    createdByUserId?: string
+  ) => boolean;
+  updateInspiration: (id: string, patch: Partial<Omit<InspirationItem, "id">>) => boolean;
+  deleteInspiration: (id: string, createdByUserId?: string) => boolean;
+  updateInspirationNote: (id: string, note: string) => void;
+  addCustomInspirationCategory: (name: string) => string | false;
+  renameCustomInspirationCategory: (id: string, name: string) => boolean;
+  deleteCustomInspirationCategory: (
+    id: string,
+    moveInspirations: boolean,
+    createdByUserId?: string
+  ) => boolean;
+  addCustomListItem: (listId: string, label: string) => void;
+  updatePreferences: (patch: Partial<StorePersonalPreferences>) => void;
+  changePassword: (currentPassword: string, newPassword: string) => { ok: true } | { ok: false; error: string };
   // Notifications
   toggleNotificationRead: (id: string) => void;
   markNotificationRead: (id: string) => void;
@@ -1206,7 +1241,11 @@ export const EMPTY_FARHATI_STORE: FarhatiStoreData = {
   taches: [],
   evenements: [],
   notes: [],
-  inspirations: INITIAL_FARHATI_STATE.inspirations,
+  inspirations: withEditorialInspirationDefaults(INITIAL_FARHATI_STATE.inspirations),
+  customInspirationCategories: [],
+  customLists: [],
+  preferences: { favoriteColors: [], modestStyle: "", skincareHairNote: "" },
+  collaborators: [],
   notifications: INITIAL_FARHATI_STATE.notifications,
   notificationState: DEFAULT_NOTIFICATION_STATE,
   invites: [],
@@ -1412,9 +1451,23 @@ function loadStoreFromStorage(): FarhatiStoreData {
       taches: Array.isArray(parsed.taches) ? parsed.taches : [],
       evenements: Array.isArray(parsed.evenements) ? parsed.evenements : [],
       notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-      inspirations: Array.isArray(parsed.inspirations)
-        ? parsed.inspirations
-        : EMPTY_FARHATI_STORE.inspirations,
+      inspirations: withEditorialInspirationDefaults(
+        Array.isArray(parsed.inspirations)
+          ? parsed.inspirations
+          : INITIAL_FARHATI_STATE.inspirations
+      ),
+      customInspirationCategories: Array.isArray(parsed.customInspirationCategories)
+        ? parsed.customInspirationCategories
+        : [],
+      customLists: Array.isArray(parsed.customLists) ? parsed.customLists : [],
+      collaborators: [],
+      preferences: {
+        ...EMPTY_FARHATI_STORE.preferences,
+        ...(parsed.preferences || {}),
+        favoriteColors: Array.isArray(parsed.preferences?.favoriteColors)
+          ? parsed.preferences.favoriteColors
+          : [],
+      },
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
         : EMPTY_FARHATI_STORE.notifications,
@@ -1500,6 +1553,7 @@ export function FarhatiStoreProvider({
     try {
       const dataToPersist: FarhatiStoreData = {
         ...data,
+        collaborators: [],
         session: data.session?.rememberMe ? data.session : null,
       };
       localStorage.setItem(FARHATI_STORE_KEY, JSON.stringify(dataToPersist));
@@ -1608,6 +1662,9 @@ export function FarhatiStoreProvider({
         (v) => normalizeBagStatus(v.status) === "en_preparation"
       ).length,
       favoriteInspirationsCount: data.inspirations.filter((i) => i.saved).length,
+      unreadNotificationsCount: computeNotifications(data).filter(
+        (notification) => !notification.isRead
+      ).length,
       overallPreparationPercent,
     };
   }, [data]);
@@ -1616,6 +1673,13 @@ export function FarhatiStoreProvider({
     () => ({
       data,
       stats,
+      setCollaboratorIds: (ids) =>
+        setData((prev) =>
+          prev.collaborators.length === ids.length &&
+          prev.collaborators.every((id, index) => id === ids[index])
+            ? prev
+            : { ...prev, collaborators: ids }
+        ),
       addTrousseauItem: (item) =>
         setData((prev) => {
           const normalized = normalizeTrousseauItem({
@@ -2089,17 +2153,88 @@ export function FarhatiStoreProvider({
             item.id === id ? { ...item, saved: !item.saved } : item
           ),
         })),
-      addInspiration: (item) =>
-        setData((prev) => ({
+      addInspiration: (item, createdByUserId) =>
+        (setData((prev) => ({
           ...prev,
           inspirations: [
             {
               ...item,
               id: `in-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              customCreated: Boolean(createdByUserId),
+              ...(createdByUserId ? { createdByUserId } : {}),
             },
             ...prev.inspirations,
           ],
-        })),
+        })), true),
+      updateInspiration: (id, patch) => {
+        if (!data.inspirations.some((item) => item.id === id)) return false;
+        setData((prev) => ({ ...prev, inspirations: prev.inspirations.map((item) => item.id === id ? { ...item, ...patch } : item) }));
+        return true;
+      },
+      deleteInspiration: (id, createdByUserId) => {
+        const item = data.inspirations.find((entry) => entry.id === id);
+        if (
+          !createdByUserId ||
+          item?.createdByUserId !== createdByUserId
+        ) {
+          return false;
+        }
+        setData((prev) => ({
+          ...prev,
+          inspirations: prev.inspirations.filter(
+            (entry) =>
+              entry.id !== id || entry.createdByUserId !== createdByUserId
+          ),
+        }));
+        return true;
+      },
+      updateInspirationNote: (id, note) => setData((prev) => ({ ...prev, inspirations: prev.inspirations.map((item) => item.id === id ? { ...item, personalNote: note || undefined } : item) })),
+      addCustomInspirationCategory: (name) => {
+        const id = `insp-cat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        setData((prev) => ({ ...prev, customInspirationCategories: [...prev.customInspirationCategories, { id, name }] }));
+        return id;
+      },
+      renameCustomInspirationCategory: (id, name) => {
+        if (!data.customInspirationCategories.some((item) => item.id === id)) return false;
+        setData((prev) => ({ ...prev, customInspirationCategories: prev.customInspirationCategories.map((item) => item.id === id ? { ...item, name } : item) }));
+        return true;
+      },
+      deleteCustomInspirationCategory: (id, moveInspirations, createdByUserId) => {
+        if (!data.customInspirationCategories.some((item) => item.id === id)) return false;
+        const categoryInspirations = data.inspirations.filter(
+          (item) => item.customCategoryId === id
+        );
+        if (
+          !createdByUserId ||
+          categoryInspirations.some(
+            (item) => item.createdByUserId !== createdByUserId
+          )
+        ) {
+          return false;
+        }
+        setData((prev) => ({
+          ...prev,
+          customInspirationCategories: prev.customInspirationCategories.filter((item) => item.id !== id),
+          inspirations: moveInspirations
+            ? prev.inspirations.map((item) => item.customCategoryId === id ? { ...item, customCategoryId: undefined } : item)
+            : prev.inspirations.filter((item) => item.customCategoryId !== id),
+        }));
+        return true;
+      },
+      addCustomListItem: (listId, label) => {
+        const clean = label.trim();
+        if (!clean) return;
+        setData((prev) => ({ ...prev, customLists: prev.customLists.map((list) => list.id === listId ? { ...list, items: [...list.items, { id: `list-item-${Date.now()}`, label: clean, checked: false }] } : list) }));
+      },
+      updatePreferences: (patch) => setData((prev) => ({ ...prev, preferences: { ...prev.preferences, ...patch } })),
+      changePassword: (currentPassword, newPassword) => {
+        const account = data.accounts.find((item) => item.id === data.session?.accountId);
+        if (!account) return { ok: false, error: "Aucun compte actif." };
+        if (account.password !== currentPassword) return { ok: false, error: "Mot de passe actuel incorrect." };
+        if (newPassword.length < 6) return { ok: false, error: "Le mot de passe doit contenir au moins 6 caractères." };
+        setData((prev) => ({ ...prev, accounts: prev.accounts.map((item) => item.id === account.id ? { ...item, password: newPassword } : item) }));
+        return { ok: true };
+      },
       toggleNotificationRead: (id) =>
         setData((prev) => ({
           ...prev,

@@ -6,6 +6,8 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { TRANSLATIONS } from "../i18n";
+import { useFarhatiStore } from "../store/farhatiStore";
 
 export type BottomNavTabId =
   | "accueil"
@@ -44,6 +46,15 @@ export function BottomNavBar({
   mode?: "bride" | "member";
 }) {
   const items = mode === "member" ? MEMBER_BOTTOM_NAV_ITEMS : BOTTOM_NAV_ITEMS;
+  const { data } = useFarhatiStore();
+  const copy = TRANSLATIONS[data.profil.language || "fr"].nav;
+  const translatedLabels: Record<BottomNavTabId, string> = {
+    accueil: copy.dashboard,
+    trousseau: copy.trousseau,
+    "farhati-ai": copy.ai,
+    collaboration: copy.collaborators,
+    plus: data.profil.language === "ar" ? "المزيد" : data.profil.language === "en" ? "More" : "Plus",
+  };
 
   return (
     <nav
@@ -77,7 +88,7 @@ export function BottomNavBar({
               <Icon className="w-[18px] h-[18px]" />
             </span>
             <span className="text-[10.5px] leading-tight tracking-tight whitespace-nowrap truncate max-w-full">
-              {item.label}
+              {translatedLabels[item.id]}
             </span>
           </button>
         );

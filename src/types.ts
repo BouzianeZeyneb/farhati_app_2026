@@ -99,10 +99,22 @@ export interface PersonalNote {
 export interface InspirationItem {
   id: string;
   title: string;
-  category: "decor" | "dresses" | "makeup" | "traditions";
+  category:
+    | "decor" | "dresses" | "makeup" | "traditions"
+    | "robes_pudiques" | "tenues_elegantes" | "hijabs_accessoires"
+    | "chaussures_sacs" | "deco_mariage" | "deco_chambre"
+    | "fleurs_bouquets" | "organisation_maison";
   paletteNote: string;
-  artwork: ArtworkType;
+  titleTranslations?: Partial<Record<Language, string>>;
+  descriptionTranslations?: Partial<Record<Language, string>>;
+  imageUrl?: string;
+  artwork?: ArtworkType;
   photoKey: PhotoCategory;
+  customPhotoDataUrl?: string;
+  personalNote?: string;
+  customCategoryId?: string;
+  customCreated?: boolean;
+  createdByUserId?: string;
   saved: boolean;
 }
 

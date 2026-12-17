@@ -255,7 +255,11 @@ export function CommencerScreen({
       );
       return;
     }
-    navigate("inscription");
+    navigate(
+      sessionStorage.getItem("farhati:auth-mode") === "login"
+        ? "connexion"
+        : "inscription"
+    );
   };
 
   return (
@@ -697,10 +701,10 @@ export function CreatePasswordScreen({
   const [showConfirm, setShowConfirm] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const hasMinLen = newPassword.length >= 8;
-  const hasUppercase = /[A-Z]/.test(newPassword);
+  const hasMinLen = newPassword.length >= 6;
+  const hasLetter = /\p{L}/u.test(newPassword);
   const hasDigit = /\d/.test(newPassword);
-  const allRulesValid = hasMinLen && hasUppercase && hasDigit;
+  const allRulesValid = hasMinLen && hasLetter && hasDigit;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -833,8 +837,8 @@ export function CreatePasswordScreen({
         {/* Live password criteria card */}
         <div className="rounded-[18px] bg-[#FFF9F8]/85 border border-[var(--farhati-blush-border)] p-3.5 space-y-2">
           {[
-            { ok: hasMinLen, label: "Au moins 8 caractères" },
-            { ok: hasUppercase, label: "Une lettre majuscule" },
+            { ok: hasMinLen, label: "Au moins 6 caractères" },
+            { ok: hasLetter, label: "Une lettre" },
             { ok: hasDigit, label: "Un chiffre" },
           ].map((rule) => (
             <div key={rule.label} className="flex items-center gap-2.5 text-[12.5px]">

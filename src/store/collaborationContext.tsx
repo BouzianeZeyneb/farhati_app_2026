@@ -349,6 +349,7 @@ export function CollaborationProvider({
     data: farhatiData,
     updateProfile: updateFarhatiProfile,
     logout: logoutFarhatiStore,
+    setCollaboratorIds,
   } = useFarhatiStore();
 
   // Auth token kept strictly in React memory; persistent sessions use HttpOnly server cookie
@@ -367,6 +368,9 @@ export function CollaborationProvider({
   const [spaces, setSpaces] = useState<CollabSpaceSummary[]>([]);
   const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<CollabSpaceSnapshot | null>(null);
+  useEffect(() => {
+    setCollaboratorIds(snapshot?.members.map((member) => member.id) || []);
+  }, [snapshot, setCollaboratorIds]);
   const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(
     () => extractInviteTokenFromLocation()
   );

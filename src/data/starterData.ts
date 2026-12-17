@@ -124,6 +124,7 @@ export interface StoreNoteItem {
 }
 
 export type InspirationCategoryId =
+  | "makeup"
   | "robes_pudiques"
   | "tenues_elegantes"
   | "hijabs_accessoires"
@@ -259,6 +260,7 @@ export const INSPIRATION_CATEGORY_META: Array<{
   labelFr: string;
   labelAr: string;
 }> = [
+  { id: "makeup", labelFr: "Beauté & maquillage", labelAr: "الجمال والمكياج" },
   { id: "robes_pudiques", labelFr: "Robes de mariée pudiques", labelAr: "فساتين زفاف محتشمة" },
   { id: "tenues_elegantes", labelFr: "Tenues élégantes", labelAr: "إطلالات أنيقة" },
   { id: "hijabs_accessoires", labelFr: "Hijabs & accessoires", labelAr: "الحجاب والإكسسوارات" },

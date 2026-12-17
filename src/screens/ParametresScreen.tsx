@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
   Bell,
   BellRing,
   Bot,
@@ -24,6 +26,7 @@ import { useFarhatiStore } from "../store/farhatiStore";
 import type { Language } from "../types";
 import { Modal } from "../components/Modal";
 import { FloralCorner } from "../components/FarhatiArtwork";
+import { MobileShell } from "../components/MobileShell";
 
 function ForestSwitch({
   checked,
@@ -43,7 +46,7 @@ function ForestSwitch({
       aria-checked={checked}
       aria-label={ariaLabel}
       onClick={onToggle}
-      className={`w-12 h-6.5 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 border ${
+      className={`w-12 h-6.5 rounded-full border p-0.5 shadow-inner transition-all cursor-pointer shrink-0 hover:brightness-105 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--farhati-champagne-soft)] ${
         checked
           ? "bg-[var(--farhati-forest)] border-[var(--farhati-forest)]"
           : "bg-[var(--farhati-ivory-deep)] border-[var(--farhati-ivory-border)]"
@@ -77,6 +80,7 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
 
   const lang = data.profil.language || "fr";
   const isAr = lang === "ar";
+  const BackArrow = isAr ? ArrowRight : ArrowLeft;
   const Chevron = isAr ? ChevronLeft : ChevronRight;
 
   // États modaux
@@ -191,22 +195,42 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
   };
 
   return (
-    <div className="space-y-4 pb-3">
+    <MobileShell
+      showHeader={false}
+      showBack={false}
+      showBottomNav={true}
+      activeTab="plus"
+      onSelectTab={navigate}
+    >
+      <div className="relative isolate mx-auto w-full max-w-full space-y-6 pb-6">
       {/* En-tête doux */}
-      <div className="farhati-animate-up farhati-blush-banner relative isolate overflow-hidden px-4 py-3.5 flex items-center justify-between gap-3">
-        <FloralCorner position="top-right" className="absolute -top-3 -end-2 z-0 w-24 h-20 opacity-30" />
+      <div className="farhati-animate-up relative isolate flex min-h-[158px] items-center justify-between gap-3 overflow-hidden rounded-[32px] border border-[var(--farhati-champagne-border)] bg-[radial-gradient(ellipse_at_12%_8%,rgba(255,255,255,0.98),transparent_38%),radial-gradient(ellipse_at_94%_92%,rgba(232,207,203,0.5),transparent_42%),linear-gradient(135deg,#FFFDFB_0%,#FBF1EF_56%,#F7F1E7_100%)] px-5 py-6 shadow-[0_24px_58px_-34px_rgba(99,67,71,0.42)] sm:px-7 sm:py-7">
+        <FloralCorner position="top-right" className="absolute -top-4 -end-3 z-0 w-32 h-28 opacity-45" />
+        <FloralCorner position="bottom-left" className="absolute -bottom-5 -start-4 z-0 w-28 h-24 opacity-30" />
         <div className="relative z-10">
-          <h2 className="font-display text-2xl font-bold text-[var(--farhati-forest)] leading-tight">
+          <button
+            type="button"
+            onClick={() => navigate("plus")}
+            aria-label={isAr ? "العودة إلى القائمة" : lang === "en" ? "Back to menu" : "Retour au menu"}
+            className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--farhati-champagne-border)] bg-white/80 text-[var(--farhati-forest)] shadow-sm transition hover:bg-white hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--farhati-champagne)]"
+          >
+            <BackArrow className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--farhati-champagne-border)] bg-white/75 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--farhati-champagne-deep)] shadow-sm">
+            <span>{isAr ? "رعاية تفاصيلكِ" : "Soin de votre espace"}</span>
+          </div>
+          <h2 className="font-display text-[30px] font-semibold leading-tight tracking-tight text-[#2B3A30] sm:text-[34px]">
             {isAr ? "الإعدادات" : "Paramètres"}
           </h2>
-          <p className="text-[11.5px] text-[var(--farhati-ink-muted)] mt-0.5">
+          <p className="mt-2 max-w-xs text-xs leading-relaxed text-[#6B7A6F] sm:text-[13px]">
             {isAr
               ? "خصّصي تجربتكِ في فرحتي بكل راحة"
               : "Personnalisez votre espace FARHATI en toute sérénité"}
           </p>
         </div>
-        <span className="relative z-10 w-10 h-10 rounded-full bg-[var(--farhati-ivory-light)] border border-[var(--farhati-champagne-border)] text-[var(--farhati-champagne-deep)] flex items-center justify-center shrink-0">
-          <ShieldCheck className="w-5 h-5" />
+        <span className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-[20px] border border-white/85 bg-gradient-to-br from-white/95 via-[#FFF7F3] to-[#F2E4CF] text-[var(--farhati-champagne-deep)] shadow-[0_16px_30px_-16px_rgba(128,91,43,0.52)] ring-1 ring-[var(--farhati-champagne-soft)]/65 sm:h-16 sm:w-16">
+          <ShieldCheck className="h-7 w-7" strokeWidth={1.65} />
+          <span className="absolute -bottom-1 -end-1 h-4 w-4 rounded-full border-2 border-[#FFF8F5] bg-[var(--farhati-success)] shadow-sm" />
         </span>
       </div>
 
@@ -214,7 +238,7 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
       {toastMsg && (
         <div
           role="status"
-          className="rounded-full bg-[var(--farhati-forest)] text-[var(--farhati-white)] px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5 shadow-sm"
+          className="flex items-center justify-center gap-1.5 rounded-full border border-[var(--farhati-success)]/35 bg-[var(--farhati-success)] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_12px_28px_-16px_rgba(64,104,70,0.62)]"
         >
           <Check className="w-3.5 h-3.5 text-[var(--farhati-champagne-soft)]" />
           <span>{toastMsg}</span>
@@ -223,17 +247,17 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
 
       {/* GROUPE 1 : Compte */}
       <section className="farhati-animate-up farhati-delay-1 space-y-2">
-        <h3 className="px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--farhati-champagne-deep)]">
+        <h3 className="flex items-center gap-2.5 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B7A45] before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-[var(--farhati-champagne)] before:ring-4 before:ring-[var(--farhati-champagne-soft)]/40 after:h-px after:flex-1 after:bg-gradient-to-l after:from-[var(--farhati-champagne-soft)] after:to-transparent">
           {isAr ? "الحساب" : "Compte"}
         </h3>
-        <div className="farhati-luxury-card divide-y divide-[var(--farhati-ivory-deep)] overflow-hidden">
+        <div className="divide-y divide-[var(--farhati-champagne-border)]/75 overflow-hidden rounded-[26px] border border-[var(--farhati-champagne-border)] bg-[linear-gradient(145deg,#FFFDF9_0%,#FFF9F7_52%,#F8F3E9_100%)] shadow-[0_18px_42px_-28px_rgba(99,67,71,0.32)]">
           <button
             type="button"
             onClick={() => navigate("profil")}
-            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-[var(--farhati-ivory-soft)] transition-colors cursor-pointer"
+            className="w-full px-4 py-4 flex items-center justify-between gap-3 text-start transition-all hover:bg-[#FBF0EF] active:bg-[#F7E9E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--farhati-champagne)] cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-[var(--farhati-sage-light)] text-[var(--farhati-forest)] flex items-center justify-center shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-sage-light)] to-[#F4F6EF] text-[var(--farhati-forest)] shadow-[0_8px_18px_-12px_rgba(97,76,57,0.45)]">
                 <User className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -258,10 +282,10 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
               setPwdFeedback(null);
               setPwdOpen(true);
             }}
-            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-[var(--farhati-ivory-soft)] transition-colors cursor-pointer"
+            className="w-full px-4 py-4 flex items-center justify-between gap-3 text-start transition-all hover:bg-[#FBF0EF] active:bg-[#F7E9E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--farhati-champagne)] cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-[var(--farhati-champagne-light)] text-[var(--farhati-champagne-deep)] flex items-center justify-center shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-champagne-light)] to-[#FFF9EC] text-[var(--farhati-champagne-deep)] shadow-[0_8px_18px_-12px_rgba(128,91,43,0.42)]">
                 <KeyRound className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -286,12 +310,12 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
 
       {/* GROUPE 2 : Langue et affichage (FR / AR avec RTL immédiat) */}
       <section className="farhati-animate-up farhati-delay-1 space-y-2">
-        <h3 className="px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--farhati-champagne-deep)]">
+        <h3 className="flex items-center gap-2.5 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B7A45] before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-[var(--farhati-champagne)] before:ring-4 before:ring-[var(--farhati-champagne-soft)]/40 after:h-px after:flex-1 after:bg-gradient-to-l after:from-[var(--farhati-champagne-soft)] after:to-transparent">
           {isAr ? "اللغة والعرض" : "Langue et affichage"}
         </h3>
-        <div className="farhati-luxury-card p-4 space-y-3">
+        <div className="space-y-4 rounded-[26px] border border-[var(--farhati-blush-border)] bg-[linear-gradient(145deg,#FFFDFC_0%,#FFF7F6_58%,#F8F3E9_100%)] p-4 shadow-[0_18px_42px_-28px_rgba(99,67,71,0.3)] sm:p-5">
           <div className="flex items-start gap-3">
-            <span className="w-9 h-9 rounded-xl bg-[var(--farhati-blush-soft)] text-[var(--farhati-blush-ink)] flex items-center justify-center shrink-0">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-blush-soft)] to-[#FFF9F7] text-[var(--farhati-blush-ink)] shadow-[0_8px_18px_-12px_rgba(137,79,92,0.38)]">
               <Globe className="w-4 h-4" />
             </span>
             <div>
@@ -320,10 +344,10 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
                   key={opt.code}
                   type="button"
                   onClick={() => handleLanguageChange(opt.code)}
-                  className={`min-h-[46px] px-2 py-2 rounded-2xl border text-center transition-all cursor-pointer ${
+                  className={`min-h-[50px] px-2 py-2 rounded-2xl border text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--farhati-champagne)] ${
                     active
-                      ? "bg-[var(--farhati-forest)] text-[var(--farhati-white)] border-[var(--farhati-forest)] shadow-xs"
-                      : "bg-[var(--farhati-ivory-soft)] text-[var(--farhati-ink)] border-[var(--farhati-ivory-border)] hover:border-[var(--farhati-champagne)]"
+                      ? "bg-[var(--farhati-forest)] text-[var(--farhati-white)] border-[var(--farhati-forest)] shadow-[0_10px_22px_-12px_rgba(38,59,44,0.62)] ring-2 ring-[var(--farhati-champagne-soft)]/60"
+                      : "bg-white/65 text-[#6B7A6F] border-[var(--farhati-ivory-border)] hover:border-[var(--farhati-champagne)] hover:bg-[#FFF9F7]"
                   }`}
                 >
                   <div className="text-xs font-bold leading-tight">
@@ -347,13 +371,13 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
 
       {/* GROUPE 3 : Notifications & Rappels */}
       <section className="farhati-animate-up farhati-delay-2 space-y-2">
-        <h3 className="px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--farhati-champagne-deep)]">
+        <h3 className="flex items-center gap-2.5 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B7A45] before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-[var(--farhati-champagne)] before:ring-4 before:ring-[var(--farhati-champagne-soft)]/40 after:h-px after:flex-1 after:bg-gradient-to-l after:from-[var(--farhati-champagne-soft)] after:to-transparent">
           {isAr ? "التنبيهات والتذكيرات" : "Notifications"}
         </h3>
-        <div className="farhati-luxury-card divide-y divide-[var(--farhati-ivory-deep)] overflow-hidden">
-          <div className="px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="divide-y divide-[var(--farhati-blush-border)]/80 overflow-hidden rounded-[26px] border border-[var(--farhati-blush-border)] bg-[linear-gradient(145deg,#FFFDFC_0%,#FFF6F5_58%,#F8F2E8_100%)] shadow-[0_18px_42px_-28px_rgba(99,67,71,0.32)]">
+          <div className="px-4 py-4 flex items-center justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-[var(--farhati-sage-light)] text-[var(--farhati-forest)] flex items-center justify-center shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-sage-light)] to-[#F4F6EF] text-[var(--farhati-forest)] shadow-[0_8px_18px_-12px_rgba(97,76,57,0.45)]">
                 <Bell className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -368,10 +392,10 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
               </div>
             </div>
             <ForestSwitch
-              checked={data.profil.notificationsEnabled}
+              checked={data.profil.notificationsEnabled ?? true}
               onToggle={() =>
                 updateProfile({
-                  notificationsEnabled: !data.profil.notificationsEnabled,
+                  notificationsEnabled: !(data.profil.notificationsEnabled ?? true),
                 })
               }
               ariaLabel={
@@ -381,9 +405,9 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
             />
           </div>
 
-          <div className="px-4 py-3.5 flex items-center justify-between gap-3">
+          <div className="px-4 py-4 flex items-center justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-[var(--farhati-champagne-light)] text-[var(--farhati-champagne-deep)] flex items-center justify-center shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-champagne-light)] to-[#FFF9EC] text-[var(--farhati-champagne-deep)] shadow-[0_8px_18px_-12px_rgba(128,91,43,0.42)]">
                 <CalendarClock className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -417,10 +441,10 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
                   : "Toutes les notifications sont marquées lues"
               );
             }}
-            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-[var(--farhati-ivory-soft)] transition-colors cursor-pointer"
+            className="w-full px-4 py-4 flex items-center justify-between gap-3 text-start transition-all hover:bg-[#FBF0EF] active:bg-[#F7E9E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--farhati-champagne)] cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-[var(--farhati-blush-soft)] text-[var(--farhati-blush-ink)] flex items-center justify-center shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-blush-soft)] to-[#FFF9F7] text-[var(--farhati-blush-ink)] shadow-[0_8px_18px_-12px_rgba(137,79,92,0.38)]">
                 <BellRing className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -434,28 +458,35 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
                 </div>
               </div>
             </div>
-            <Check className="w-4 h-4 text-[var(--farhati-forest)] shrink-0" />
+            <span className="flex shrink-0 items-center gap-2">
+              {stats.unreadNotificationsCount > 0 && (
+                <span className="rounded-full border border-[var(--farhati-blush-border)] bg-white/80 px-2 py-1 text-[10px] font-bold tabular-nums text-[var(--farhati-blush-ink)] shadow-sm">
+                  {stats.unreadNotificationsCount > 99 ? "99+" : stats.unreadNotificationsCount}
+                </span>
+              )}
+              <Check className="w-4 h-4 text-[var(--farhati-forest)]" />
+            </span>
           </button>
         </div>
       </section>
 
       {/* GROUPE 4 : Confidentialité et partage */}
       <section className="farhati-animate-up farhati-delay-3 space-y-2">
-        <h3 className="px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--farhati-champagne-deep)]">
+        <h3 className="flex items-center gap-2.5 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B7A45] before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-[var(--farhati-champagne)] before:ring-4 before:ring-[var(--farhati-champagne-soft)]/40 after:h-px after:flex-1 after:bg-gradient-to-l after:from-[var(--farhati-champagne-soft)] after:to-transparent">
           {isAr ? "الخصوصية والمشاركة" : "Confidentialité et partage"}
         </h3>
-        <div className="farhati-luxury-card divide-y divide-[var(--farhati-ivory-deep)] overflow-hidden">
-          <div className="px-4 py-3.5 flex items-start gap-3">
-            <span className="w-9 h-9 rounded-xl bg-[var(--farhati-sage-light)] text-[var(--farhati-forest)] flex items-center justify-center shrink-0"><ShieldCheck className="w-4 h-4" /></span>
+        <div className="divide-y divide-[var(--farhati-champagne-border)]/75 overflow-hidden rounded-[26px] border border-[var(--farhati-champagne-border)] bg-[linear-gradient(145deg,#FFFDF9_0%,#FFF9F7_54%,#F8F3E9_100%)] shadow-[0_18px_42px_-28px_rgba(99,67,71,0.32)]">
+          <div className="px-4 py-4 flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-sage-light)] to-[#F4F6EF] text-[var(--farhati-forest)] shadow-[0_8px_18px_-12px_rgba(97,76,57,0.45)]"><ShieldCheck className="w-4 h-4" /></span>
             <div>
               <div className="text-[13px] font-semibold text-[var(--farhati-primary-text)]">{isAr ? "إذن الصور" : "Photos et autorisations"}</div>
               <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--farhati-secondary-text)]">{isAr ? "تُستخدم الصورة فقط عند طلب تحليل لوحة الجمال؛ لا تُحفظ دون موافقتك. أذونات الكاميرا تُدار من إعدادات المتصفح أو الجهاز." : "Une photo sert uniquement à l’analyse Palette Beauté que vous demandez et n’est pas conservée sans votre accord. Gérez l’accès caméra dans les réglages du navigateur ou de l’appareil."}</p>
               <button type="button" onClick={() => navigate("palette-beaute")} className="mt-2 text-[11px] font-semibold text-[var(--farhati-forest)] hover:underline">{isAr ? "فتح لوحة الجمال" : "Ouvrir Palette Beauté"} →</button>
             </div>
           </div>
-          <div className="px-4 py-3.5 flex items-center justify-between gap-3">
+          <div className="px-4 py-4 flex items-center justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-[var(--farhati-ivory-soft)] text-[var(--farhati-forest)] flex items-center justify-center shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-ivory-soft)] to-[#FFFDF8] text-[var(--farhati-forest)] shadow-[0_8px_18px_-12px_rgba(97,76,57,0.4)]">
                 <Share2 className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -486,10 +517,10 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
           <button
             type="button"
             onClick={() => navigate("mon-espace")}
-            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-[var(--farhati-ivory-soft)] transition-colors cursor-pointer"
+            className="w-full px-4 py-4 flex items-center justify-between gap-3 text-start transition-all hover:bg-[#FBF0EF] active:bg-[#F7E9E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--farhati-champagne)] cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-[var(--farhati-sage-light)] text-[var(--farhati-forest)] flex items-center justify-center shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-sage-light)] to-[#F4F6EF] text-[var(--farhati-forest)] shadow-[0_8px_18px_-12px_rgba(97,76,57,0.45)]">
                 <Users className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -509,10 +540,10 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
           <button
             type="button"
             onClick={() => setResetOpen(true)}
-            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-[var(--farhati-ivory-soft)] transition-colors cursor-pointer"
+            className="w-full px-4 py-4 flex items-center justify-between gap-3 text-start transition-all hover:bg-[#FBF0EF] active:bg-[#F7E9E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--farhati-champagne)] cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-[var(--farhati-blush-soft)] text-[var(--farhati-blush-ink)] flex items-center justify-center shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-blush-soft)] to-[#FFF9F7] text-[var(--farhati-blush-ink)] shadow-[0_8px_18px_-12px_rgba(137,79,92,0.38)]">
                 <RotateCcw className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -531,27 +562,30 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
         </div>
       </section>
 
-      <section className="farhati-luxury-card p-4" aria-label={isAr ? "مظهر التطبيق" : "Apparence FARHATI"}>
+      <section className="relative isolate overflow-hidden rounded-[28px] border border-[var(--farhati-blush-border)] bg-[linear-gradient(135deg,#FFFDFC_0%,#FFF5F5_48%,#F8F2E7_100%)] p-5 shadow-[0_18px_42px_-28px_rgba(99,67,71,0.3)]" aria-label={isAr ? "مظهر التطبيق" : "Apparence FARHATI"}>
+        <FloralCorner position="top-right" className="absolute -top-3 -end-3 z-0 w-24 h-20 opacity-25" />
+        <div className="relative z-10">
         <h3 className="font-display text-lg font-semibold text-[var(--farhati-primary-text)]">{isAr ? "هوية فرحتي" : "Identité FARHATI"}</h3>
         <p className="mt-1 text-[11px] text-[var(--farhati-secondary-text)]">{isAr ? "لوحة الزفاف الوردية والعاجية مع الأخضر الغابي والذهبي الشامبانيا." : "Rose poudré, ivoire, vert forêt et détails champagne composent le thème actuel."}</p>
         <div className="mt-3 flex gap-2" aria-hidden="true">
-          {["#F3D8D9", "#FAF6EE", "#A8B99C", "#344F3A", "#C6A66B"].map((color) => <span key={color} title={color} className="h-7 w-7 rounded-full border border-[var(--farhati-card-border)]" style={{ backgroundColor: color }} />)}
+          {["#F3D8D9", "#FAF6EE", "#A8B99C", "#344F3A", "#C6A66B"].map((color) => <span key={color} title={color} className="h-8 w-8 rounded-full border border-[var(--farhati-card-border)] shadow-inner ring-2 ring-white/80" style={{ backgroundColor: color }} />)}
+        </div>
         </div>
       </section>
 
       {/* GROUPE 5 : Aide & À propos */}
       <section className="farhati-animate-up farhati-delay-4 space-y-2">
-        <h3 className="px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--farhati-champagne-deep)]">
+        <h3 className="flex items-center gap-2.5 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B7A45] before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-[var(--farhati-champagne)] before:ring-4 before:ring-[var(--farhati-champagne-soft)]/40 after:h-px after:flex-1 after:bg-gradient-to-l after:from-[var(--farhati-champagne-soft)] after:to-transparent">
           {isAr ? "المساعدة والمعلومات" : "Aide et à propos"}
         </h3>
-        <div className="farhati-luxury-card divide-y divide-[var(--farhati-ivory-deep)] overflow-hidden">
+        <div className="divide-y divide-[var(--farhati-champagne-border)]/75 overflow-hidden rounded-[26px] border border-[var(--farhati-champagne-border)] bg-[linear-gradient(145deg,#FFFDF9_0%,#FFF9F7_54%,#F8F3E9_100%)] shadow-[0_18px_42px_-28px_rgba(99,67,71,0.32)]">
           <button
             type="button"
             onClick={() => navigate("farhati-ai")}
-            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-[var(--farhati-ivory-soft)] transition-colors cursor-pointer"
+            className="w-full px-4 py-4 flex items-center justify-between gap-3 text-start transition-all hover:bg-[#FBF0EF] active:bg-[#F7E9E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--farhati-champagne)] cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-[var(--farhati-forest)] text-[var(--farhati-champagne-soft)] flex items-center justify-center shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-[var(--farhati-forest)]/20 bg-gradient-to-br from-[var(--farhati-forest)] to-[#25392B] text-[var(--farhati-champagne-soft)] shadow-[0_8px_18px_-12px_rgba(37,57,43,0.6)]">
                 <Bot className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -571,10 +605,10 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
           <button
             type="button"
             onClick={() => setHelpOpen(true)}
-            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-[var(--farhati-ivory-soft)] transition-colors cursor-pointer"
+            className="w-full px-4 py-4 flex items-center justify-between gap-3 text-start transition-all hover:bg-[#FBF0EF] active:bg-[#F7E9E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--farhati-champagne)] cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-[var(--farhati-sage-light)] text-[var(--farhati-forest)] flex items-center justify-center shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-sage-light)] to-[#F4F6EF] text-[var(--farhati-forest)] shadow-[0_8px_18px_-12px_rgba(97,76,57,0.45)]">
                 <HelpCircle className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -594,10 +628,10 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
           <button
             type="button"
             onClick={() => setAboutOpen(true)}
-            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-[var(--farhati-ivory-soft)] transition-colors cursor-pointer"
+            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-start transition-colors hover:bg-[#FBF0EF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--farhati-champagne)] cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-[var(--farhati-champagne-light)] text-[var(--farhati-champagne-deep)] flex items-center justify-center shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] border border-white/70 bg-gradient-to-br from-[var(--farhati-champagne-light)] to-[#FFF9EC] text-[var(--farhati-champagne-deep)] shadow-[0_8px_18px_-12px_rgba(128,91,43,0.42)]">
                 <Info className="w-4 h-4" />
               </span>
               <div className="min-w-0">
@@ -621,7 +655,7 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
         <button
           type="button"
           onClick={() => setLogoutOpen(true)}
-          className="min-h-[42px] px-6 rounded-full bg-[var(--farhati-blush-light)] border border-[var(--farhati-blush-deep)] text-xs font-semibold text-[var(--farhati-blush-ink)] hover:bg-[var(--farhati-blush-soft)] inline-flex items-center gap-2 farhati-pressable cursor-pointer"
+          className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[var(--farhati-blush-deep)] bg-gradient-to-r from-[#F8E4E5] to-[#FFF8F4] px-6 text-xs font-semibold text-[#7A515A] shadow-[0_10px_24px_-16px_rgba(137,79,92,0.48)] transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-16px_rgba(137,79,92,0.46)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--farhati-champagne)]"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>{isAr ? "تسجيل الخروج" : "Se déconnecter"}</span>
@@ -647,7 +681,7 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
               value={curPwd}
               onChange={(e) => setCurPwd(e.target.value)}
               placeholder={isAr ? "كلمة المرور الحالية" : "Mot de passe actuel"}
-              className="w-full min-h-[42px] px-3.5 rounded-2xl bg-[var(--farhati-ivory)] border border-[var(--farhati-ivory-border)] text-xs text-[var(--farhati-ink)]"
+              className="w-full min-h-[44px] rounded-2xl border border-[var(--farhati-ivory-border)] bg-gradient-to-r from-[#FFFDF9] to-[#FFF8F7] px-3.5 text-xs text-[var(--farhati-ink)] shadow-inner transition focus:border-[var(--farhati-champagne)] focus:outline-none focus:ring-2 focus:ring-[var(--farhati-champagne-soft)]/60"
             />
             <input
               type="password"
@@ -659,7 +693,7 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
                   ? "كلمة المرور الجديدة (6 أحرف على الأقل)"
                   : "Nouveau mot de passe (min. 6 caractères)"
               }
-              className="w-full min-h-[42px] px-3.5 rounded-2xl bg-[var(--farhati-ivory)] border border-[var(--farhati-ivory-border)] text-xs text-[var(--farhati-ink)]"
+              className="w-full min-h-[44px] rounded-2xl border border-[var(--farhati-ivory-border)] bg-gradient-to-r from-[#FFFDF9] to-[#FFF8F7] px-3.5 text-xs text-[var(--farhati-ink)] shadow-inner transition focus:border-[var(--farhati-champagne)] focus:outline-none focus:ring-2 focus:ring-[var(--farhati-champagne-soft)]/60"
             />
 
             {pwdFeedback && (
@@ -827,6 +861,7 @@ export function ParametresScreen({ navigate }: RouteScreenProps) {
           </div>
         </div>
       </Modal>
-    </div>
+      </div>
+    </MobileShell>
   );
 }
